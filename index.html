@@ -103,7 +103,7 @@
   #players legend { width:100%; margin-bottom:10px; font-size:.85rem; color:#c4d0ea; }
   #players label { position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; padding:8px 0; border-radius:16px; font-size:.85rem; cursor:pointer; color:#c4d0ea; }
   #players input { position:absolute; opacity:0; min-height:0; }
-  #players span { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:var(--c); color:#fff; font-weight:700; font-size:1.1rem; opacity:.6; transition:.2s; }
+  #players span { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; background:var(--c); color:#fff; font-weight:700; font-size:1.1rem; opacity:.85; transition:.2s; }
   #players input:checked ~ span { opacity:1; box-shadow:0 0 0 3px #fff; transform:scale(1.06); }
   #players label:has(input:checked) { background:rgba(255,255,255,.12); color:#fff; font-weight:600; }
   #players label:has(input:focus-visible) { outline:2px solid #ffcf5a; }
@@ -116,7 +116,7 @@
     #board { width:min(86vw, 40vh); }
     h2.title { font-size:2rem; } h2.title br { display:none; } h2.title em::before { content:" "; }
     #kickoff { margin-bottom:8px; } #loginForm { gap:8px; padding:12px; } #players legend { margin-bottom:4px; }
-    #players label { padding:5px 0; } #players span { width:40px; height:40px; } #loginBtn { min-height:48px; } #pin { min-height:46px; }
+    #players label { padding:5px 0; } #players span { width:48px; height:48px; } #loginBtn { min-height:48px; } #pin { min-height:46px; }
   }
   /* Pijlen die een 180 gooien */
   .dart { animation:throw 6s cubic-bezier(.3,.7,.4,1) infinite both; }
@@ -124,13 +124,21 @@
   @keyframes throw { 0% { opacity:0; transform:translate(90px,170px) scale(3.5); } 9%, 82% { opacity:1; transform:none; } 92%, 100% { opacity:0; transform:none; } }
   @keyframes cheer { 0%, 30% { opacity:0; transform:scale(.3); } 38% { opacity:1; transform:scale(1.15); } 44%, 80% { opacity:1; transform:scale(1); } 90%, 100% { opacity:0; transform:scale(1); } }
   @media (prefers-reduced-motion:reduce) { .dart { animation:none; } .cheer { display:none; } }
+  /* Profielfoto's */
+  .face, .icon, .mini { position:relative; flex:none; }
+  .face img, .icon img, .mini img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; }
+  .mini { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--c); color:#fff; font-size:.8rem; font-weight:700; }
+  .who { display:flex; align-items:center; gap:8px; }
+  .details p { align-items:center; }
+  #user { display:flex; align-items:center; gap:8px; }
+  .rank .item { grid-template-columns:60px minmax(0, 1fr) auto; } .rank .icon { width:60px; height:60px; } .rank::after { margin-left:76px; }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body class="login">
 <header>
   <h1>WK Darts Pool</h1>
-  <div id="user" hidden><span id="userName"></span> <button id="logout" type="button">Uitloggen</button></div>
+  <div id="user" hidden><span id="userAvatar"></span><span id="userName"></span> <button id="logout" type="button">Uitloggen</button></div>
 </header>
 <main>
   <div id="banner" class="banner" hidden></div>
@@ -208,6 +216,8 @@ const PLAYER_COLORS = ["#5a70ea", "#df5f8e", "#4fada7", "#6316d9"]; // zelfde vo
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Profielfoto uit de map avatars/, met de eerste letter als reserve wanneer het bestand ontbreekt
+const avatar = (name, cls) => `<span class="${cls}" style="--c:${PLAYER_COLORS[PLAYERS.indexOf(name)]}">${esc(name[0])}<img src="avatars/${name.toLowerCase()}.svg" alt="" onerror="this.remove()"></span>`;
 const state = { matches: {}, predictions: {} };
 const remember = {
   get() { try { return localStorage.getItem("darts-who"); } catch { return null; } },
@@ -411,7 +421,7 @@ function matchRow([id, m]) {
     details = PLAYERS.map(name => {
       const p = predictionFor(id, name), n = score(m, p);
       const cls = !done || !p ? "" : n === POINTS.exact ? "good exact" : n ? "good" : "wrong";
-      return `<p class="${cls}"><span>${esc(name)}</span><span>${p ? `${p.s1}-${p.s2}` : "–"}${done ? ` · ${n} pt` : ""}</span></p>`;
+      return `<p class="${cls}"><span class="who">${avatar(name, "mini")}${esc(name)}</span><span>${p ? `${p.s1}-${p.s2}` : "–"}${done ? ` · ${n} pt` : ""}</span></p>`;
     }).join("");
   }
   return `<article class="match">
@@ -489,7 +499,7 @@ function render() {
   }).sort((a, b) => b.points - a.points || b.exact - a.exact);
   $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div><ol>` +
     table.map((r, i) => `<li class="rank"><div class="item">
-      <span class="icon" style="--c:${PLAYER_COLORS[PLAYERS.indexOf(r.name)]}">${esc(r.name[0])}</span>
+      ${avatar(r.name, "icon")}
       <span><b>${i + 1}. ${esc(r.name)}</b><small>${r.exact} exact · ${r.winner} alleen winnaar</small></span>
       <span class="side"><b>${r.points}</b><small>punten</small></span></div></li>`).join("") +
     `</ol><p class="note">Exacte setstand: ${POINTS.exact} punten. Alleen de winnaar goed: ${POINTS.winner} punten.</p>`;
@@ -522,6 +532,7 @@ function setUser(name) {
   if (me) video.pause(); else video.play().catch(() => {});
   $("app").hidden = $("user").hidden = !me;
   $("userName").textContent = me;
+  $("userAvatar").innerHTML = me ? avatar(me, "mini") : "";
   $("adminTab").hidden = me !== ADMIN;
   day = openId = "";
   showTab("matches");
@@ -554,7 +565,7 @@ $("bgVideo").addEventListener("loadeddata", () => { $("bgVideo").hidden = false;
 
 // ---------- Acties ----------
 $("players").insertAdjacentHTML("beforeend", PLAYERS.map((p, i) =>
-  `<label><input type="radio" name="loginName" value="${esc(p)}" ${i ? "" : "checked"}><span style="--c:${PLAYER_COLORS[i]}">${esc(p[0])}</span>${esc(p)}</label>`).join(""));
+  `<label><input type="radio" name="loginName" value="${esc(p)}" ${i ? "" : "checked"}>${avatar(p, "face")}${esc(p)}</label>`).join(""));
 $("round").innerHTML = Object.entries(ROUNDS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
 
 const store = await createStore().catch(e => { showBanner("Verbinden mislukt: " + e.message); throw e; });
