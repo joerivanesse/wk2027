@@ -27,7 +27,7 @@
   .banner { background:var(--soft); border-radius:14px; padding:10px 14px; font-size:.8rem; }
   .card { background:var(--card); border-radius:20px; box-shadow:var(--shadow); padding:18px; margin-bottom:12px; }
   form { display:grid; gap:10px; } textarea { min-height:120px; width:100%; }
-  #loginBtn, #addBtn { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+  #addBtn { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
   .meta { color:var(--muted); font-size:.8rem; display:flex; justify-content:space-between; gap:8px; }
   .row { display:flex; gap:8px; margin-top:10px; } .row select { flex:1; min-width:0; }
 
@@ -74,6 +74,54 @@
   .rank { list-style:none; } ol { margin:0; padding:0; }
   .note { color:var(--muted); font-size:.8rem; }
   .wr { color:#a3afc2; font-weight:400; font-size:.8em; }
+  /* Deadline: kaart bovenaan en regel per sessie */
+  #next { display:block; width:100%; text-align:left; margin-bottom:6px; padding:16px 18px; border:0; border-radius:22px; color:#fff;
+          background:radial-gradient(circle at 92% 50%, transparent 0 10px, #e0393e 11px 17px, #f3ead7 18px 28px, #1f8a55 29px 35px, #13233f 36px 54px, transparent 55px), linear-gradient(135deg, #0b1730, #25406e); }
+  #next small { color:#b9c7e4; } #next strong { display:block; font-size:1.9rem; line-height:1.25; font-variant-numeric:tabular-nums; }
+  .lock { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:.8rem; color:var(--muted); }
+  .pill.soon { background:#d9731a; color:#fff; } .pill.closed { background:#8693a8; color:#fff; }
+  [data-until] { font-variant-numeric:tabular-nums; }
+
+  /* Inlogscherm: donker podium met dartbord, mobile first */
+  body.login { background:#050b17; color:#fff; padding-left:0; padding-right:0; }
+  body.login .banner, body.login #reset { position:relative; z-index:2; margin-left:16px; margin-right:16px; color:var(--text); }
+  body.login #reset { color:#fff; }
+  .stage { position:fixed; inset:0; overflow:hidden; background:radial-gradient(circle at 50% 24%, #2b4a7e 0, #0d1b37 42%, #050b17 85%); }
+  .stage::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 30%, rgba(5,11,23,.55) 52%, #050b17 88%); }
+  #board { position:absolute; left:50%; top:calc(2vh + env(safe-area-inset-top)); width:min(94vw, 48vh, 460px); transform:translateX(-50%); overflow:visible; filter:drop-shadow(0 18px 30px rgba(0,0,0,.65)); }
+  .stage video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .hero-content { position:relative; z-index:1; display:flex; flex-direction:column; justify-content:flex-end; min-height:100vh; min-height:100dvh;
+                  max-width:440px; margin:0 auto; padding:16px 20px calc(18px + env(safe-area-inset-bottom)); text-align:center; }
+  .kicker { margin:0; color:#ffcf5a; font-weight:700; font-size:.75rem; letter-spacing:.16em; text-transform:uppercase; }
+  h2.title { margin:4px 0; color:#fff; font-size:clamp(2.4rem, 13vw, 3.4rem); line-height:.95; font-weight:700; text-transform:uppercase; }
+  .title em { font-style:normal; color:#ff5257; }
+  #kickoff { margin:4px 0 14px; color:#c4d0ea; font-size:.9rem; } #kickoff b { color:#fff; }
+  #loginForm { gap:12px; padding:16px; border-radius:26px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  #players { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; border:0; margin:0; padding:0; }
+  #players legend { width:100%; margin-bottom:10px; font-size:.85rem; color:#c4d0ea; }
+  #players label { position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; padding:8px 0; border-radius:16px; font-size:.85rem; cursor:pointer; color:#c4d0ea; }
+  #players input { position:absolute; opacity:0; min-height:0; }
+  #players span { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:var(--c); color:#fff; font-weight:700; font-size:1.1rem; opacity:.6; transition:.2s; }
+  #players input:checked ~ span { opacity:1; box-shadow:0 0 0 3px #fff; transform:scale(1.06); }
+  #players label:has(input:checked) { background:rgba(255,255,255,.12); color:#fff; font-weight:600; }
+  #players label:has(input:focus-visible) { outline:2px solid #ffcf5a; }
+  #pin { width:100%; text-align:center; font-size:1.5rem; letter-spacing:.5em; padding-left:.5em; color:#fff; background:rgba(0,0,0,.35); border-color:rgba(255,255,255,.2); border-radius:16px; min-height:52px; }
+  #pin::placeholder { color:#6f7f9f; }
+  #loginBtn { min-height:54px; border:0; border-radius:16px; background:linear-gradient(135deg, #ff5257, #c91f37); color:#fff; font-weight:700; font-size:1.1rem; text-transform:uppercase; letter-spacing:.08em; box-shadow:0 10px 24px rgba(224,57,62,.4); }
+  #loginBtn:disabled { opacity:.6; }
+  #loginError { color:#ff9a9d; font-size:.85rem; } #loginError:empty { display:none; }
+  @media (max-height:760px) {
+    #board { width:min(86vw, 40vh); }
+    h2.title { font-size:2rem; } h2.title br { display:none; } h2.title em::before { content:" "; }
+    #kickoff { margin-bottom:8px; } #loginForm { gap:8px; padding:12px; } #players legend { margin-bottom:4px; }
+    #players label { padding:5px 0; } #players span { width:40px; height:40px; } #loginBtn { min-height:48px; } #pin { min-height:46px; }
+  }
+  /* Pijlen die een 180 gooien */
+  .dart { animation:throw 6s cubic-bezier(.3,.7,.4,1) infinite both; }
+  .cheer { animation:cheer 6s ease-out infinite both; transform-origin:0 0; }
+  @keyframes throw { 0% { opacity:0; transform:translate(90px,170px) scale(3.5); } 9%, 82% { opacity:1; transform:none; } 92%, 100% { opacity:0; transform:none; } }
+  @keyframes cheer { 0%, 30% { opacity:0; transform:scale(.3); } 38% { opacity:1; transform:scale(1.15); } 44%, 80% { opacity:1; transform:scale(1); } 90%, 100% { opacity:0; transform:scale(1); } }
+  @media (prefers-reduced-motion:reduce) { .dart { animation:none; } .cheer { display:none; } }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -85,14 +133,23 @@
 <main>
   <div id="banner" class="banner" hidden></div>
   <button id="reset" type="button" style="margin-bottom:8px" hidden>↺ Dummydata opnieuw laden</button>
-  <form id="loginForm" class="card" hidden>
-    <label for="loginName">Naam</label>
-    <select id="loginName"></select>
-    <label for="pin">Pincode (6 cijfers)</label>
-    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required>
-    <button type="button" id="loginBtn">Inloggen</button>
-    <div id="loginError" class="wrong" role="alert"></div>
-  </form>
+  <section id="hero" hidden>
+    <div class="stage" aria-hidden="true">
+      <svg id="board" viewBox="-112 -112 224 224"></svg>
+      <video id="bgVideo" muted loop playsinline preload="metadata" hidden><source src="darts.mp4" type="video/mp4"></video>
+    </div>
+    <div class="hero-content">
+      <p class="kicker">Ally Pally · 11 dec – 3 jan</p>
+      <h2 class="title">WK Darts<br><em>Pool</em></h2>
+      <p id="kickoff"></p>
+      <form id="loginForm">
+        <fieldset id="players"><legend>Wie stapt het podium op?</legend></fieldset>
+        <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" placeholder="••••••" aria-label="Pincode (6 cijfers)">
+        <button type="button" id="loginBtn">Game on</button>
+        <div id="loginError" role="alert"></div>
+      </form>
+    </div>
+  </section>
   <div id="app" hidden>
   <nav>
     <button data-tab="matches" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Wedstrijden</button>
@@ -100,6 +157,7 @@
     <button data-tab="admin" id="adminTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Beheer</button>
   </nav>
   <section id="matches">
+    <button type="button" id="next" hidden></button>
     <div class="days"></div>
     <div id="dayMatches"></div>
   </section>
@@ -128,6 +186,8 @@ const ADMIN = "Joeri";
 const LOGIN_DOMAIN = "dartspool.example"; // Firebase-account per speler: naam@dartspool.example, wachtwoord = pincode
 const DEMO_PINS = { Joeri: "111111", Rick: "222222", Rianne: "333333", Tessa: "444444" }; // alleen demomodus
 const POINTS = { winner: 5, exact: 8 };   // exact = 8 punten totaal, alleen winnaar = 5
+const LOCK_MINUTES = 15; // voorspellen sluit zoveel minuten vóór de sessie (ook aanpassen in firestore.rules)
+const TOURNAMENT_START = "2026-12-11T20:00:00+01:00";
 const firebaseConfig = {
   apiKey: "AIzaSyCRxi8Wgi3dESBaxHvdt-AryqTAWgClst4",
   authDomain: "wk-darts-2027.firebaseapp.com",
@@ -154,6 +214,7 @@ const remember = {
 let me = "";   // ingelogde speler
 let day = "";  // gekozen speeldag (jjjj-mm-dd)
 let openId = ""; // uitgeklapte wedstrijd
+let nextChange = Infinity;
 
 function showBanner(text) { $("banner").textContent = text; $("banner").hidden = false; }
 
@@ -284,6 +345,8 @@ async function createStore() {
 
 // ---------- Logica ----------
 const hasStarted = m => Date.now() >= new Date(m.start).getTime();
+const deadlineOf = m => new Date(m.start).getTime() - LOCK_MINUTES * 60000;
+const isClosed = m => Date.now() >= deadlineOf(m);
 const hasResult = m => Number.isInteger(m.s1) && Number.isInteger(m.s2);
 const predictionFor = (id, player) => state.predictions[`${id}_${player}`];
 
@@ -327,7 +390,7 @@ const fmt = iso => new Date(iso).toLocaleString("nl-NL", { weekday:"short", day:
 const timeOf = iso => new Date(iso).toLocaleTimeString("nl-NL", { hour:"2-digit", minute:"2-digit" });
 
 function matchRow([id, m]) {
-  const done = hasResult(m), open = !hasStarted(m) && !done, expanded = id === openId;
+  const done = hasResult(m), open = !isClosed(m) && !done, expanded = id === openId;
   const round = ROUNDS[m.round], mine = predictionFor(id, me), pts = score(m, mine);
   const tip = mine ? `${mine.s1}-${mine.s2}` : "";
   const voted = PLAYERS.filter(p => predictionFor(id, p));
@@ -335,7 +398,7 @@ function matchRow([id, m]) {
                    : (tip ? "Jouw voorspelling: " + tip : "Geen voorspelling van jou");
   const value = done ? `${m.s1}-${m.s2}` : tip || (open ? "Kies" : "–");
   const tone = done ? "badge " + (pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none") : open ? "pick" : "muted";
-  const foot = done ? `${pts ? "+" : ""}${pts} pt` : open ? timeOf(m.start) : "Bezig";
+  const foot = done ? `${pts ? "+" : ""}${pts} pt` : open ? "" : hasStarted(m) ? "Bezig" : "Gesloten";
   let details = "";
   if (expanded && open) {
     const o = options(round.sets);
@@ -357,18 +420,46 @@ function matchRow([id, m]) {
     ${details ? `<div class="details">${details}</div>` : ""}</article>`;
 }
 
-// Kop boven de eerste wedstrijd van elke ronde
-const roundHead = (m, previous) => previous?.round === m.round ? ""
-  : `<h2 class="roundhead">${ROUNDS[m.round].name}<small>eerst tot ${ROUNDS[m.round].sets} sets</small></h2>`;
+// Resterende tijd als tekst; elementen met data-until tellen elke seconde af
+function timeLeft(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), min = Math.floor(s % 3600 / 60);
+  return d ? `${d} d ${h} u` : h ? `${h} u ${min} min` : `${min} min ${s % 60} s`;
+}
+const countdown = until => `<span data-until="${until}">${timeLeft(until - Date.now())}</span>`;
+
+// Kop per ronde, met per sessie (zelfde starttijd) de deadline
+function roundHead(m, previous) {
+  const newSession = previous?.start !== m.start;
+  if (!newSession && previous.round === m.round) return "";
+  const title = `<h2 class="roundhead">${ROUNDS[m.round].name}<small>eerst tot ${ROUNDS[m.round].sets} sets</small></h2>`;
+  if (!newSession) return title;
+  const until = deadlineOf(m);
+  const pill = isClosed(m) ? `<span class="pill closed">Gesloten</span>`
+    : `<span class="pill ${until - Date.now() < 3600000 ? "soon" : ""}">nog ${countdown(until)}</span>`;
+  return title + `<div class="lock"><span>Sessie ${timeOf(m.start)} · invullen tot ${timeOf(until)}</span>${pill}</div>`;
+}
+
+// Kaart bovenaan: de eerstvolgende deadline en hoeveel jij daarvan hebt ingevuld
+function nextDeadline(all) {
+  const open = all.filter(([, m]) => !isClosed(m) && !hasResult(m));
+  $("next").hidden = !open.length;
+  if (!open.length) return;
+  const first = open[0][1], session = open.filter(([, m]) => m.start === first.start);
+  const filled = session.filter(([id]) => predictionFor(id, me)).length, until = deadlineOf(first);
+  const date = new Date(until).toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
+  $("next").dataset.day = dayOf(first.start);
+  $("next").innerHTML = `<small>Volgende deadline over</small><strong>${countdown(until)}</strong>
+    <small>${date} om ${timeOf(until)} · jij: ${filled} van ${session.length} ingevuld</small>`;
+}
 
 // Kop boven de lijst: datum met een badge voor wat nu voor jou telt
 function dayHead(list) {
-  const todo = list.filter(([id, m]) => !hasStarted(m) && !hasResult(m) && !predictionFor(id, me)).length;
+  const todo = list.filter(([id, m]) => !isClosed(m) && !hasResult(m) && !predictionFor(id, me)).length;
   const done = list.filter(([, m]) => hasResult(m));
   const points = done.reduce((sum, [id, m]) => sum + score(m, predictionFor(id, me)), 0);
   const [tone, text] = todo ? ["", `${todo} te voorspellen`]
     : done.length ? [points ? "good" : "wrong", `${points ? "+" : ""}${points} pt`]
-    : list.some(([, m]) => !hasStarted(m)) ? ["good", "Alles ingevuld"] : ["", "Bezig"];
+    : list.some(([, m]) => !isClosed(m)) ? ["good", "Alles ingevuld"] : ["closed", "Gesloten"];
   const date = new Date(day + "T12:00").toLocaleDateString("nl-NL", { weekday:"long", day:"numeric", month:"long" });
   return `<div class="dayhead"><span>${date}</span><span class="pill ${tone}">${text}</span></div>`;
 }
@@ -377,6 +468,9 @@ function render() {
   const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start));
   const done = all.filter(([, m]) => hasResult(m));
   renderDays(all);
+  nextDeadline(all);
+  // eerstvolgende moment waarop iets sluit of begint
+  nextChange = Math.min(...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()]).filter(t => t > Date.now()));
   const shown = all.filter(([, m]) => dayOf(m.start) === day);
   $("dayMatches").innerHTML = shown.length
     ? dayHead(shown) + shown.map((entry, i) => roundHead(entry[1], shown[i - 1]?.[1]) + matchRow(entry)).join("")
@@ -417,7 +511,12 @@ function showTab(tab) {
 
 function setUser(name) {
   me = name;
-  $("loginForm").hidden = !!me;
+  $("hero").hidden = !!me;
+  document.querySelector("header").hidden = !me;
+  document.body.classList.toggle("login", !me);
+  document.querySelector('meta[name="theme-color"]').content = me ? "#f9fbff" : "#050b17";
+  const video = $("bgVideo");
+  if (me) video.pause(); else video.play().catch(() => {});
   $("app").hidden = $("user").hidden = !me;
   $("userName").textContent = me;
   $("adminTab").hidden = me !== ADMIN;
@@ -426,8 +525,33 @@ function setUser(name) {
   render();
 }
 
+// ---------- Dartbord op het inlogscherm ----------
+function drawBoard() {
+  const at = (r, deg) => [r * Math.sin(deg * Math.PI / 180), -r * Math.cos(deg * Math.PI / 180)].map(v => v.toFixed(2)).join(" ");
+  const ring = (inner, outer, i, fill) => `<path fill="${fill}" d="M${at(outer, i * 18 - 9)}A${outer} ${outer} 0 0 1 ${at(outer, i * 18 + 9)}L${at(inner, i * 18 + 9)}A${inner} ${inner} 0 0 0 ${at(inner, i * 18 - 9)}Z"/>`;
+  const numbers = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+  let svg = `<circle r="111" fill="#0a0d12" stroke="#33415e"/>`;
+  numbers.forEach((n, i) => {
+    const single = i % 2 ? "#f1e6cc" : "#14171d", scoring = i % 2 ? "#1f9158" : "#d9363c";
+    svg += ring(8, 52, i, single) + ring(52, 61, i, scoring) + ring(61, 87, i, single) + ring(87, 96, i, scoring);
+    const [x, y] = at(104, i * 18).split(" ");
+    svg += `<text x="${x}" y="${y}" fill="#e8edf7" font-size="8.5" font-weight="700" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+  });
+  svg += `<circle r="8.5" fill="#1f9158"/><circle r="3.8" fill="#d9363c"/>`;
+  // drie pijlen in de triple 20
+  [[-6, -56], [6, -56], [0, -58]].forEach(([x, y], i) => svg += `<g transform="translate(${x} ${y}) rotate(${[42, -34, 6][i]})"><g class="dart" style="animation-delay:${i * .55}s">
+    <path d="M0 0L5 9" stroke="#dfe6f2" stroke-width="1.2"/><path d="M5 9L14 25" stroke="#8d99ad" stroke-width="4" stroke-linecap="round"/>
+    <path d="M14 25L20 36" stroke="#222a38" stroke-width="2"/><path d="M18 32L33 36L30 48L21 39L15 51L10 39Z" fill="${["#ff5257", "#ffcf5a", "#5a8bff"][i]}"/></g></g>`);
+  svg += `<g class="cheer"><text y="30" fill="#ffcf5a" stroke="#050b17" stroke-width="4" paint-order="stroke" font-size="38" font-weight="800" text-anchor="middle">180!</text></g>`;
+  $("board").innerHTML = svg;
+}
+drawBoard();
+// Staat er een darts.mp4 naast index.html, dan vervangt die video het getekende bord
+$("bgVideo").addEventListener("loadeddata", () => { $("bgVideo").hidden = false; $("board").style.display = "none"; });
+
 // ---------- Acties ----------
-$("loginName").innerHTML = PLAYERS.map(p => `<option>${esc(p)}</option>`).join("");
+$("players").insertAdjacentHTML("beforeend", PLAYERS.map((p, i) =>
+  `<label><input type="radio" name="loginName" value="${esc(p)}" ${i ? "" : "checked"}><span style="--c:${PLAYER_COLORS[i]}">${esc(p[0])}</span>${esc(p)}</label>`).join(""));
 $("round").innerHTML = Object.entries(ROUNDS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
 
 const store = await createStore().catch(e => { showBanner("Verbinden mislukt: " + e.message); throw e; });
@@ -436,8 +560,10 @@ const attempt = promise => promise.catch(e => alert("Opslaan mislukt: " + e.mess
 // Bewust geen form-submit: die wordt geblokkeerd in afgeschermde previews
 async function login() {
   $("loginError").textContent = "";
-  try { await store.login($("loginName").value, $("pin").value); $("pin").value = ""; }
-  catch { $("loginError").textContent = "Inloggen mislukt. Controleer je naam en pincode."; }
+  $("loginBtn").disabled = true;
+  try { await store.login(document.querySelector('input[name="loginName"]:checked').value, $("pin").value); $("pin").value = ""; }
+  catch (e) { $("loginError").textContent = "Inloggen mislukt. Controleer je naam en pincode." + (e.code ? ` (${e.code})` : ""); }
+  finally { $("loginBtn").disabled = false; }
 }
 $("loginBtn").addEventListener("click", login);
 $("pin").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); login(); } });
@@ -455,7 +581,7 @@ document.addEventListener("click", e => {
   }
   if (b.dataset.match) {
     const id = b.dataset.match, m = state.matches[id];
-    if (!m || hasStarted(m) || hasResult(m)) { alert("Deze wedstrijd is gesloten."); return render(); }
+    if (!m || isClosed(m) || hasResult(m)) { alert("De deadline voor deze wedstrijd is verstreken."); return render(); }
     attempt(store.save("predictions", `${id}_${me}`, { matchId: id, player: me, s1: +b.dataset.s1, s2: +b.dataset.s2 }));
   }
   if (b.dataset.delete && confirm("Wedstrijd verwijderen?")) attempt(store.remove("matches", b.dataset.delete));
@@ -484,7 +610,15 @@ $("addBtn").addEventListener("click", async () => {
 });
 
 render();
-setInterval(() => { if (!document.activeElement?.dataset.result) render(); }, 30000); // sluit wedstrijden op tijd
+// Elke seconde aftellen; opnieuw tekenen zodra een deadline of starttijd verstrijkt
+function tick() {
+  document.querySelectorAll("[data-until]").forEach(el => el.textContent = timeLeft(el.dataset.until - Date.now()));
+  const until = new Date(TOURNAMENT_START) - Date.now();
+  $("kickoff").innerHTML = until > 0 ? `Eerste pijl over <b>${timeLeft(until)}</b>` : "<b>Het WK is begonnen</b>";
+  if (Date.now() >= nextChange && !document.activeElement?.dataset.result) render();
+}
+setInterval(tick, 1000);
+tick();
 </script>
 </body>
 </html>
