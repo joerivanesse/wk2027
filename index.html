@@ -61,6 +61,19 @@
   .side b { font-size:1.2rem; }
   .side.badge { min-width:68px; padding:8px 10px; border-radius:14px; text-align:center; color:#fff; }
   .side.badge small { color:#fff; font-weight:600; }
+  /* Open wedstrijd: nog in te vullen (oranje stippellijn) of ingevuld (blauw vlak) */
+  .side.empty, .side.filled { min-width:84px; border:2px dashed #d9731a; }
+  .side.empty { background:#fff7ee; color:#b35a0a; } .side.empty small { color:#b35a0a; font-weight:600; }
+  .side.filled { border:2px solid var(--blue); background:var(--blue); }
+  .saved .side.filled { animation:pop .5s cubic-bezier(.2,.8,.3,1.6); }
+  @keyframes pop { 0% { transform:scale(.7); } 100% { transform:none; } }
+  @media (prefers-reduced-motion:reduce) { .saved .side.filled { animation:none; } }
+  .item b.chosen { font-weight:700; } .item b.other { color:var(--muted); font-weight:400; }
+  .tick { display:inline-grid; place-items:center; width:17px; height:17px; margin-left:6px; border-radius:50%; background:var(--blue); color:#fff; font-size:.7rem; font-style:normal; font-weight:700; vertical-align:2px; }
+  .days button { position:relative; min-width:76px; }
+  .dot { position:absolute; top:-6px; right:-3px; min-width:19px; height:19px; padding:0 5px; border-radius:99px; border:2px solid var(--bg); background:#d9731a; color:#fff; font-size:.68rem; font-style:normal; font-weight:700; line-height:15px; }
+  .dot.full { background:#2f9461; }
+  #admin .dot { display:none; }
   .pts-none { background:#cf4f4a; } .pts-winner { background:#2f9461; } .pts-exact { background:#7048e8; }
   .good { color:var(--teal); } .wrong { color:var(--coral); } .pick { color:var(--blue); } .muted { color:var(--muted); }
   .details { margin:0 0 16px; font-size:.9rem; }
@@ -418,9 +431,14 @@ function renderDays(all) {
     day = days.find(d => d >= today) || days.at(-1) || "";
   }
   const html = days.map((d, i) => {
-    const done = all.filter(([, m]) => dayOf(m.start) === d).every(([, m]) => hasResult(m));
+    const list = all.filter(([, m]) => dayOf(m.start) === d);
+    const done = list.every(([, m]) => hasResult(m));
+    // teller op de tab: hoeveel jij nog moet invullen, of een vinkje als alles erin staat
+    const open = list.filter(([, m]) => !isClosed(m) && !hasResult(m));
+    const todo = open.filter(([id]) => !predictionFor(id, me)).length;
+    const dot = !open.length ? "" : todo ? `<i class="dot" aria-label="nog ${todo} in te vullen">${todo}</i>` : `<i class="dot full" aria-label="alles ingevuld">✓</i>`;
     const label = new Date(d + "T12:00").toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
-    return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}">${label}<small>Dag ${i + 1}${done ? " ✓" : ""}</small></button>`;
+    return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}">${label}<small>Dag ${i + 1}${done ? " ✓" : ""}</small>${dot}</button>`;
   }).join("");
   document.querySelectorAll(".days").forEach(bar => {
     const x = bar.scrollLeft;
@@ -443,8 +461,11 @@ function matchRow([id, m]) {
   const sub = open ? (voted.length ? "Voorspeld: " + voted.map(esc).join(", ") : "Nog niemand heeft voorspeld")
                    : (tip ? "Jouw voorspelling: " + tip : "Geen voorspelling van jou");
   const value = done ? `${m.s1}-${m.s2}` : tip || (open ? "Kies" : "–");
-  const tone = done ? "badge " + (pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none") : open ? "pick" : "muted";
-  const foot = done ? `${pts ? "+" : ""}${pts} pt` : open ? "" : hasStarted(m) ? "Bezig" : "Gesloten";
+  const tone = done ? "badge " + (pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none") : open ? "badge " + (mine ? "filled" : "empty") : "muted";
+  const foot = done ? `${pts ? "+" : ""}${pts} pt` : open ? (mine ? "✓ ingevuld" : "nog open") : hasStarted(m) ? "Bezig" : "Gesloten";
+  // zolang er geen uitslag is: de door jou gekozen winnaar markeren
+  const player = (name, picked) => !mine || done ? `<b>${ranked(name)}</b>`
+    : `<b class="${picked ? "chosen" : "other"}">${ranked(name)}${picked ? `<i class="tick" aria-label="jouw winnaar">✓</i>` : ""}</b>`;
   let details = "";
   if (expanded && open) {
     const o = options(round.sets);
@@ -458,9 +479,9 @@ function matchRow([id, m]) {
       return `<p class="${cls}"><span class="who">${avatar(name, "mini")}${esc(name)}</span><span>${p ? `${p.s1}-${p.s2}` : "–"}${done ? ` · ${n} pt` : ""}</span></p>`;
     }).join("");
   }
-  return `<article class="match">
+  return `<article class="match ${id === savedId ? "saved" : ""}">
     <button type="button" class="item" data-open="${esc(id)}" aria-expanded="${expanded}">
-      <span><b>${ranked(m.p1)}</b><b>${ranked(m.p2)}</b><small>${sub}</small></span>
+      <span>${player(m.p1, mine?.s1 > mine?.s2)}${player(m.p2, mine?.s2 > mine?.s1)}<small>${sub}</small></span>
       <span class="side ${tone}"><b>${value}</b><small>${foot}</small></span>
     </button>
     ${details ? `<div class="details">${details}</div>` : ""}</article>`;
@@ -625,7 +646,7 @@ function render() {
   }).join("");
 }
 
-let riseTimer;
+let riseTimer, savedTimer, savedId = "";
 function showTab(tab) {
   for (const s of ["matches", "standings", "admin"]) $(s).hidden = s !== tab;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
@@ -710,6 +731,8 @@ document.addEventListener("click", e => {
   if (b.dataset.match) {
     const id = b.dataset.match, m = state.matches[id];
     if (!m || isClosed(m) || hasResult(m)) { alert("De deadline voor deze wedstrijd is verstreken."); return render(); }
+    savedId = id; clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => savedId = "", 600); // korte animatie op het zojuist ingevulde blok
     attempt(store.save("predictions", `${id}_${me}`, { matchId: id, player: me, s1: +b.dataset.s1, s2: +b.dataset.s2 }));
   }
   if (b.dataset.delete && confirm("Wedstrijd verwijderen?")) attempt(store.remove("matches", b.dataset.delete));
