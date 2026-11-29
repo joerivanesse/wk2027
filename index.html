@@ -50,12 +50,11 @@
   .dayhead { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:14px 0; border-bottom:1px solid var(--line); color:var(--muted); font-size:.85rem; }
   .pill { border-radius:99px; padding:5px 14px; color:#fff; background:var(--blue); font-weight:600; font-size:.8rem; white-space:nowrap; }
   .pill.good { background:var(--teal); color:#fff; } .pill.wrong { background:var(--coral); color:#fff; }
-  .match::after, .rank::after { content:""; display:block; height:1px; margin-left:64px; background:var(--line); }
+  .match::after { content:""; display:block; height:1px; margin-left:64px; background:var(--line); }
   .item { display:grid; grid-template-columns:48px minmax(0, 1fr) auto; gap:16px; align-items:center; width:100%; padding:16px 0; text-align:left; }
   button.item { grid-template-columns:minmax(0, 1fr) auto; padding:12px 0; background:none; border:0; border-radius:0; }
   .match::after { margin-left:0; }
   .roundhead { display:flex; justify-content:space-between; align-items:baseline; margin:18px 0 0; font-size:1rem; font-weight:700; color:var(--text); }
-  .icon { width:48px; height:48px; border-radius:50%; background:var(--c); color:#fff; display:grid; place-items:center; font-weight:700; }
   .item b { display:block; font-weight:500; font-size:1.05rem; line-height:1.3; }
   small { display:block; color:var(--muted); font-size:.8rem; }
   .side { text-align:right; white-space:nowrap; }
@@ -71,7 +70,7 @@
   .scores { display:grid; grid-template-columns:repeat(auto-fill, minmax(48px, 1fr)); gap:6px; margin-bottom:12px; }
   .scores button { padding:0; font-weight:600; }
   .scores button.active { background:var(--blue); border-color:var(--blue); color:#fff; }
-  .rank { list-style:none; } ol { margin:0; padding:0; }
+  ol { margin:0; padding:0; }
   .note { color:var(--muted); font-size:.8rem; }
   .wr { color:#a3afc2; font-weight:400; font-size:.8em; }
   /* Deadline: kaart bovenaan en regel per sessie */
@@ -125,13 +124,48 @@
   @keyframes cheer { 0%, 30% { opacity:0; transform:scale(.3); } 38% { opacity:1; transform:scale(1.15); } 44%, 80% { opacity:1; transform:scale(1); } 90%, 100% { opacity:0; transform:scale(1); } }
   @media (prefers-reduced-motion:reduce) { .dart { animation:none; } .cheer { display:none; } }
   /* Profielfoto's */
-  .face, .icon, .mini { position:relative; flex:none; }
-  .face img, .icon img, .mini img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; }
+  .face img, .mini img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; }
   .mini { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--c); color:#fff; font-size:.8rem; font-weight:700; }
   .who { display:flex; align-items:center; gap:8px; }
   .details p { align-items:center; }
   #user { display:flex; align-items:center; gap:8px; }
-  .rank .item { grid-template-columns:60px minmax(0, 1fr) auto; } .rank .icon { width:60px; height:60px; } .rank::after { margin-left:76px; }
+  .face, .mini, .pic { position:relative; flex:none; }
+  /* Tussenstand: podium */
+  .podium { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); align-items:end; gap:6px; margin-top:14px; padding:18px 10px 0; border-radius:24px; overflow:hidden;
+            background:radial-gradient(ellipse at 38% 0, #33589a 0, #162a52 45%, #0b1730 100%); color:#fff; text-align:center; }
+  .step { display:flex; flex-direction:column; align-items:center; min-width:0; }
+  .pic { width:min(58px, 100%); aspect-ratio:1; border-radius:50%; display:grid; place-items:center; background:var(--c); font-weight:700; box-shadow:0 0 0 3px var(--medal); }
+  .pic img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; }
+  .step > b { margin:7px 0 6px; font-size:.85rem; font-weight:600; }
+  .crown { width:30px; height:21px; margin-bottom:6px; fill:#ffcf5a; }
+  .block { width:100%; height:var(--h); padding-top:8px; border-radius:12px 12px 0 0; background:linear-gradient(var(--medal), var(--shade)); color:var(--ink); }
+  .block strong { display:block; font-size:1.5rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .block small { color:inherit; font-weight:600; }
+  .p0 { --h:60px; --medal:#5d729c; --shade:#3d5180; --ink:#fff; }
+  .p1 { --h:118px; --medal:#ffd766; --shade:#e8a92e; --ink:#3d2a00; } .p1 .pic { width:min(72px, 100%); }
+  .p2 { --h:90px; --medal:#dfe6f2; --shade:#a9b6cd; --ink:#1d2a44; }
+  .p3 { --h:72px; --medal:#eab08a; --shade:#bd7446; --ink:#3a1c08; }
+  .p4 { --h:60px; --medal:#5d729c; --shade:#3d5180; --ink:#fff; }
+  /* Tussenstand: opbouw en vorm per speler */
+  .rank { list-style:none; padding:14px 0; border-bottom:1px solid var(--line); }
+  .rtop, .rbottom { display:flex; align-items:center; gap:8px; }
+  .rtop .pos { width:16px; font-weight:700; color:var(--muted); }
+  .rtop b { font-weight:600; } .rtop .gap { margin-left:auto; font-size:.8rem; color:var(--muted); white-space:nowrap; }
+  .move { font-size:.75rem; font-weight:700; }
+  .bar { display:flex; height:10px; margin:10px 0 8px; border-radius:99px; overflow:hidden; background:#e9eef8; }
+  .bar i { display:block; }
+  .rbottom { justify-content:space-between; }
+  .form { display:flex; gap:4px; }
+  .form i, .legend i { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; color:#fff; font-size:.7rem; font-style:normal; font-weight:700; }
+  .nopick { background:#b6c0d2; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:12px 0; font-size:.8rem; color:var(--muted); }
+  .legend span { display:flex; align-items:center; gap:5px; }
+  /* Tussenstand: puntenverloop */
+  .chart { display:block; width:100%; height:auto; padding:10px 6px 4px; background:var(--card); border-radius:20px; box-shadow:var(--shadow); }
+  .chart text { font:600 11px Figtree, system-ui, sans-serif; fill:var(--muted); }
+  .rise .block { animation:rise .7s cubic-bezier(.2,.8,.3,1.15) both; transform-origin:bottom; }
+  @keyframes rise { from { transform:scaleY(0); } to { transform:none; } }
+  @media (prefers-reduced-motion:reduce) { .rise .block { animation:none; } }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -211,7 +245,7 @@ const ROUNDS = {
   qf: { name: "Kwartfinale", sets: 5 }, sf: { name: "Halve finale", sets: 6 },
   f:  { name: "Finale", sets: 7 }
 };
-const PLAYER_COLORS = ["#5a70ea", "#df5f8e", "#4fada7", "#6316d9"]; // zelfde volgorde als PLAYERS
+const PLAYER_COLORS = ["#8d45b5", "#3b78d0", "#cf5878", "#249a94"]; // zelfde volgorde als PLAYERS
 // ==========================
 
 const $ = id => document.getElementById(id);
@@ -476,6 +510,96 @@ function dayHead(list) {
   return `<div class="dayhead"><span>${date}</span><span class="pill ${tone}">${text}</span></div>`;
 }
 
+// ---------- Tussenstand ----------
+// Gelijke punten en evenveel exacte uitslagen delen een plek
+function ranking(done) {
+  const table = PLAYERS.map(name => {
+    let points = 0, exact = 0, winner = 0;
+    for (const [id, m] of done) {
+      const s = score(m, predictionFor(id, name));
+      points += s;
+      if (s === POINTS.exact) exact++; else if (s) winner++;
+    }
+    return { name, points, exact, winner };
+  }).sort((a, b) => b.points - a.points || b.exact - a.exact);
+  table.forEach(r => r.pos = 1 + table.filter(o => o.points > r.points || o.points === r.points && o.exact > r.exact).length);
+  return table;
+}
+const colorOf = name => PLAYER_COLORS[PLAYERS.indexOf(name)];
+
+// Winnaar in het midden, nummer 2 links, de rest rechts
+function podium(table, played) {
+  const crown = `<svg class="crown" viewBox="0 0 32 22" aria-hidden="true"><path d="M2 22L0 4L9 11L16 0L23 11L32 4L30 22Z"/></svg>`;
+  // zonder punten is er nog geen winnaar en blijven alle blokken gelijk
+  const order = played && table.some(r => r.pos > 1) ? [table[1], table[0], ...table.slice(2)] : table;
+  return `<div class="podium">` + order.map(r => `<div class="step p${played ? r.pos : 0}">
+    ${played && r.pos === 1 ? crown : ""}${avatar(r.name, "pic")}<b>${esc(r.name)}</b>
+    <div class="block"><strong>${r.points}</strong><small>${played ? r.pos + "e" : "pt"}</small></div></div>`).join("") + `</div>`;
+}
+
+// Lijngrafiek met de opgetelde punten per speeldag
+function progress(done) {
+  const days = [...new Set(done.map(([, m]) => dayOf(m.start)))];
+  const series = PLAYERS.map(name => {
+    let total = 0;
+    return { name, values: [0, ...days.map(d => total += done.filter(([, m]) => dayOf(m.start) === d).reduce((sum, [id, m]) => sum + score(m, predictionFor(id, name)), 0))] };
+  });
+  const W = 340, H = 200, L = 28, R = 62, T = 16, B = 24;
+  const max = Math.max(10, ...series.map(s => s.values.at(-1)));
+  const step = [5, 10, 25, 50, 100, 250].find(v => max / v <= 4) || 500, top = Math.ceil(max / step) * step;
+  const x = i => L + i * (W - L - R) / days.length, y = v => T + (1 - v / top) * (H - T - B);
+  let svg = "";
+  for (let v = 0; v <= top; v += step) svg += `<path d="M${L} ${y(v)}H${W - R}" stroke="#e6ebf5"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  const every = Math.ceil(days.length / 5);
+  days.forEach((d, i) => {
+    if ((days.length - 1 - i) % every) return;
+    const label = new Date(d + "T12:00").toLocaleDateString("nl-NL", { day:"numeric", month:"short" });
+    svg += `<text x="${x(i + 1)}" y="${H - 6}" text-anchor="middle">${label}</text>`;
+  });
+  for (const s of series) svg += `<polyline points="${s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${colorOf(s.name)}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // Foto's aan het eind van de lijnen, uit elkaar geschoven als de standen dicht bij elkaar liggen
+  const ends = series.map(s => ({ name: s.name, total: s.values.at(-1), at: y(s.values.at(-1)) })).sort((a, b) => a.at - b.at);
+  ends.forEach((e, i) => e.label = Math.max(e.at, i ? ends[i - 1].label + 24 : 11));
+  for (let i = ends.length - 1; i >= 0; i--) ends[i].label = Math.min(ends[i].label, i === ends.length - 1 ? H - B : ends[i + 1].label - 24);
+  for (const e of ends) {
+    const cx = W - 40, c = colorOf(e.name);
+    svg += `<path d="M${W - R} ${e.at}L${cx - 11} ${e.label}" stroke="${c}" stroke-width="1.5"/><circle cx="${W - R}" cy="${e.at}" r="3.5" fill="${c}"/>
+      <clipPath id="end-${esc(e.name)}"><circle cx="${cx}" cy="${e.label}" r="10"/></clipPath><circle cx="${cx}" cy="${e.label}" r="10" fill="${c}"/>
+      <image href="avatars/${e.name.toLowerCase()}.svg" x="${cx - 10}" y="${e.label - 10}" width="20" height="20" clip-path="url(#end-${esc(e.name)})"/>
+      <circle cx="${cx}" cy="${e.label}" r="11" fill="none" stroke="${c}" stroke-width="2"/><text x="${cx + 15}" y="${e.label + 4}">${e.total}</text>`;
+  }
+  const summary = ends.map(e => `${e.name} ${e.total}`).join(", ");
+  return `<h2>Puntenverloop</h2><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Puntenverloop per speeldag: ${esc(summary)}">${svg}</svg>`;
+}
+
+function renderStandings(done) {
+  const table = ranking(done), leader = table[0].points, shared = table.filter(r => r.pos === 1).length > 1;
+  const lastDay = done.length ? dayOf(done.at(-1)[1].start) : "";
+  const earlier = done.filter(([, m]) => dayOf(m.start) !== lastDay);
+  const before = earlier.length ? ranking(earlier) : null; // stand vóór de laatste speeldag, voor de pijltjes
+  const tone = n => n === POINTS.exact ? "pts-exact" : n ? "pts-winner" : "pts-none";
+  const rows = table.map(r => {
+    const moved = before ? before.find(o => o.name === r.name).pos - r.pos : 0;
+    const arrow = moved ? `<span class="move ${moved > 0 ? "good" : "wrong"}">${moved > 0 ? "▲" : "▼"}${Math.abs(moved)}</span>` : "";
+    const width = n => leader ? n / leader * 100 : 0;
+    const form = done.slice(-5).map(([id, m]) => {
+      const p = predictionFor(id, r.name), n = score(m, p);
+      return p ? `<i class="${tone(n)}">${n}</i>` : `<i class="nopick">–</i>`;
+    }).join("");
+    return `<li class="rank">
+      <div class="rtop"><span class="pos">${r.pos}</span>${avatar(r.name, "mini")}<b>${esc(r.name)}</b>${arrow}
+        <span class="gap">${!leader ? "" : r.pos === 1 ? (shared ? "Gedeeld koploper" : "Koploper") : r.points === leader ? "Minder exact goed" : `${leader - r.points} pt achter`}</span></div>
+      <div class="bar" aria-hidden="true"><i class="pts-exact" style="width:${width(r.exact * POINTS.exact)}%"></i><i class="pts-winner" style="width:${width(r.winner * POINTS.winner)}%"></i></div>
+      <div class="rbottom"><small>${r.exact}× exact · ${r.winner}× winnaar</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
+  }).join("");
+  $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div>` +
+    podium(table, leader > 0) +
+    (done.length ? `<ol>${rows}</ol>
+      <div class="legend"><span><i class="pts-exact">${POINTS.exact}</i>Exact goed</span><span><i class="pts-winner">${POINTS.winner}</i>Winnaar goed</span><span><i class="pts-none">0</i>Mis</span><span><i class="nopick">–</i>Niet ingevuld</span></div>
+      <p class="note">De rondjes zijn de laatste 5 wedstrijden, rechts de nieuwste.</p>${progress(done)}`
+    : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>`);
+}
+
 function render() {
   const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start));
   const done = all.filter(([, m]) => hasResult(m));
@@ -488,21 +612,7 @@ function render() {
     ? dayHead(shown) + shown.map((entry, i) => roundHead(entry[1], shown[i - 1]?.[1]) + matchRow(entry)).join("")
     : `<p class="meta">Nog geen wedstrijden. ${esc(ADMIN)} voegt ze toe via Beheer.</p>`;
 
-  const table = PLAYERS.map(name => {
-    let points = 0, exact = 0, winner = 0;
-    for (const [id, m] of done) {
-      const s = score(m, predictionFor(id, name));
-      points += s;
-      if (s === POINTS.exact) exact++; else if (s) winner++;
-    }
-    return { name, points, exact, winner };
-  }).sort((a, b) => b.points - a.points || b.exact - a.exact);
-  $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div><ol>` +
-    table.map((r, i) => `<li class="rank"><div class="item">
-      ${avatar(r.name, "icon")}
-      <span><b>${i + 1}. ${esc(r.name)}</b><small>${r.exact} exact · ${r.winner} alleen winnaar</small></span>
-      <span class="side"><b>${r.points}</b><small>punten</small></span></div></li>`).join("") +
-    `</ol><p class="note">Exacte setstand: ${POINTS.exact} punten. Alleen de winnaar goed: ${POINTS.winner} punten.</p>`;
+  renderStandings(done);
 
   $("results").innerHTML = shown.map(([id, m]) => {
     const o = options(ROUNDS[m.round].sets);
@@ -515,10 +625,14 @@ function render() {
   }).join("");
 }
 
+let riseTimer;
 function showTab(tab) {
   for (const s of ["matches", "standings", "admin"]) $(s).hidden = s !== tab;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (me) render(); // dagbalk goed zetten zodra het tabblad zichtbaar is
+  $("standings").classList.toggle("rise", tab === "standings");
+  clearTimeout(riseTimer);
+  riseTimer = setTimeout(() => $("standings").classList.remove("rise"), 1000); // niet opnieuw afspelen bij elke verversing
 }
 
 function setUser(name) {
