@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WK Darts Pool</title>
+<meta name="theme-color" content="#f9fbff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+  :root { color-scheme:light; --bg:#f9fbff; --card:#fff; --line:#e6ebf5; --text:#17395f; --muted:#7787a0;
+          --blue:#5a70ea; --soft:#edf0fe; --teal:#3f9f99; --coral:#c5625d; --shadow:0 6px 24px rgba(23,57,95,.08); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 Figtree,system-ui,-apple-system,sans-serif;
+         padding:env(safe-area-inset-top) 20px calc(32px + env(safe-area-inset-bottom)); }
+  main, header { max-width:520px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:16px 0 12px; }
+  h1 { font-size:clamp(1.2rem, 6vw, 1.5rem); margin:0; white-space:nowrap; }
+  h2 { font-size:.85rem; font-weight:500; color:var(--muted); margin:24px 0 8px; }
+  button, select, input, textarea { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 12px; }
+  button, select, input { min-height:44px; }
+  button { cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  #user { white-space:nowrap; font-size:.9rem; color:var(--muted); }
+  #logout, #reset { background:none; border:0; color:var(--blue); font-weight:600; padding:8px 4px; }
+  #reset { font-size:.85rem; }
+  .banner { background:var(--soft); border-radius:14px; padding:10px 14px; font-size:.8rem; }
+  .card { background:var(--card); border-radius:20px; box-shadow:var(--shadow); padding:18px; margin-bottom:12px; }
+  form { display:grid; gap:10px; } textarea { min-height:120px; width:100%; }
+  #loginBtn, #addBtn { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+  .meta { color:var(--muted); font-size:.8rem; display:flex; justify-content:space-between; gap:8px; }
+  .row { display:flex; gap:8px; margin-top:10px; } .row select { flex:1; min-width:0; }
+
+  /* Navigatie onderin, dagtabs blijven bovenaan */
+  #app { padding-bottom:100px; }
+  nav { position:fixed; z-index:2; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:8px; background:var(--card);
+        box-shadow:var(--shadow); border-radius:24px 24px 0 0; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  nav button { flex:1; max-width:160px; border:0; color:var(--muted); font-weight:600; }
+  nav button { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:.8rem; padding:8px 4px; }
+  nav svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  nav button.active { background:var(--soft); color:var(--blue); }
+  .days { position:sticky; z-index:1; top:0; display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; background:var(--bg);
+          padding:calc(8px + env(safe-area-inset-top)) 0 10px; }
+  .days button { flex:none; font-size:.85rem; font-weight:600; line-height:1.25; border-radius:16px; }
+  .days button small { font-weight:400; }
+  .days button.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .days button.active small { color:#fff; }
+
+  /* Lijst: dagkop met badge, rijen met rond icoon en een ingesprongen scheidingslijn */
+  .dayhead { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:14px 0; border-bottom:1px solid var(--line); color:var(--muted); font-size:.85rem; }
+  .pill { border-radius:99px; padding:5px 14px; color:#fff; background:var(--blue); font-weight:600; font-size:.8rem; white-space:nowrap; }
+  .pill.good { background:var(--teal); color:#fff; } .pill.wrong { background:var(--coral); color:#fff; }
+  .match::after, .rank::after { content:""; display:block; height:1px; margin-left:64px; background:var(--line); }
+  .item { display:grid; grid-template-columns:48px minmax(0, 1fr) auto; gap:16px; align-items:center; width:100%; padding:16px 0; text-align:left; }
+  button.item { grid-template-columns:minmax(0, 1fr) auto; padding:12px 0; background:none; border:0; border-radius:0; }
+  .match::after { margin-left:0; }
+  .roundhead { display:flex; justify-content:space-between; align-items:baseline; margin:18px 0 0; font-size:1rem; font-weight:700; color:var(--text); }
+  .icon { width:48px; height:48px; border-radius:50%; background:var(--c); color:#fff; display:grid; place-items:center; font-weight:700; }
+  .item b { display:block; font-weight:500; font-size:1.05rem; line-height:1.3; }
+  small { display:block; color:var(--muted); font-size:.8rem; }
+  .side { text-align:right; white-space:nowrap; }
+  .side b { font-size:1.2rem; }
+  .side.badge { min-width:68px; padding:8px 10px; border-radius:14px; text-align:center; color:#fff; }
+  .side.badge small { color:#fff; font-weight:600; }
+  .pts-none { background:#cf4f4a; } .pts-winner { background:#2f9461; } .pts-exact { background:#7048e8; }
+  .good { color:var(--teal); } .wrong { color:var(--coral); } .pick { color:var(--blue); } .muted { color:var(--muted); }
+  .details { margin:0 0 16px; font-size:.9rem; }
+  .details small { margin:4px 0 6px; }
+  .details p { display:flex; justify-content:space-between; gap:8px; margin:6px 0; }
+  .details .exact { font-weight:700; }
+  .scores { display:grid; grid-template-columns:repeat(auto-fill, minmax(48px, 1fr)); gap:6px; margin-bottom:12px; }
+  .scores button { padding:0; font-weight:600; }
+  .scores button.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .rank { list-style:none; } ol { margin:0; padding:0; }
+  .note { color:var(--muted); font-size:.8rem; }
+  .wr { color:#a3afc2; font-weight:400; font-size:.8em; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WK Darts Pool</h1>
+  <div id="user" hidden><span id="userName"></span> <button id="logout" type="button">Uitloggen</button></div>
+</header>
+<main>
+  <div id="banner" class="banner" hidden></div>
+  <button id="reset" type="button" style="margin-bottom:8px" hidden>↺ Dummydata opnieuw laden</button>
+  <form id="loginForm" class="card" hidden>
+    <label for="loginName">Naam</label>
+    <select id="loginName"></select>
+    <label for="pin">Pincode (6 cijfers)</label>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required>
+    <button type="button" id="loginBtn">Inloggen</button>
+    <div id="loginError" class="wrong" role="alert"></div>
+  </form>
+  <div id="app" hidden>
+  <nav>
+    <button data-tab="matches" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Wedstrijden</button>
+    <button data-tab="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Stand</button>
+    <button data-tab="admin" id="adminTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Beheer</button>
+  </nav>
+  <section id="matches">
+    <div class="days"></div>
+    <div id="dayMatches"></div>
+  </section>
+  <section id="standings" hidden></section>
+  <section id="admin" hidden>
+    <div class="card">
+      <form id="addForm">
+        <label for="round">Ronde</label>
+        <select id="round"></select>
+        <label for="lines">Eén wedstrijd per regel (Nederlandse tijd)</label>
+        <textarea id="lines" placeholder="2026-12-11 20:00 | Speler A - Speler B"></textarea>
+        <button type="button" id="addBtn">Wedstrijden toevoegen</button>
+      </form>
+    </div>
+    <h2>Uitslagen invullen</h2>
+    <div class="days"></div>
+    <div id="results"></div>
+  </section>
+  </div>
+</main>
+
+<script type="module">
+// ====== INSTELLINGEN ======
+const PLAYERS = ["Joeri", "Rick", "Rianne", "Tessa"];
+const ADMIN = "Joeri";
+const LOGIN_DOMAIN = "dartspool.example"; // Firebase-account per speler: naam@dartspool.example, wachtwoord = pincode
+const DEMO_PINS = { Joeri: "111111", Rick: "222222", Rianne: "333333", Tessa: "444444" }; // alleen demomodus
+const POINTS = { winner: 5, exact: 8 };   // exact = 8 punten totaal, alleen winnaar = 5
+const firebaseConfig = {
+  apiKey: "AIzaSyCRxi8Wgi3dESBaxHvdt-AryqTAWgClst4",
+  authDomain: "wk-darts-2027.firebaseapp.com",
+  projectId: "wk-darts-2027",
+  appId: "1:779683623235:web:fb9b5aae5b6e3e94447ff6"
+};
+// Aantal sets dat nodig is om te winnen, per ronde
+const ROUNDS = {
+  r1: { name: "1e ronde", sets: 3 }, r2: { name: "2e ronde", sets: 3 },
+  r3: { name: "3e ronde", sets: 4 }, r4: { name: "4e ronde", sets: 4 },
+  qf: { name: "Kwartfinale", sets: 5 }, sf: { name: "Halve finale", sets: 6 },
+  f:  { name: "Finale", sets: 7 }
+};
+const PLAYER_COLORS = ["#5a70ea", "#df5f8e", "#4fada7", "#6316d9"]; // zelfde volgorde als PLAYERS
+// ==========================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const state = { matches: {}, predictions: {} };
+const remember = {
+  get() { try { return localStorage.getItem("darts-who"); } catch { return null; } },
+  set(v) { try { localStorage.setItem("darts-who", v); } catch {} }
+};
+let me = "";   // ingelogde speler
+let day = "";  // gekozen speeldag (jjjj-mm-dd)
+let openId = ""; // uitgeklapte wedstrijd
+
+function showBanner(text) { $("banner").textContent = text; $("banner").hidden = false; }
+
+// ---------- PDC-wereldranglijst, stand na de Grand Slam of Darts, november 2026 (bron: dartsnews.com) ----------
+// Vanaf plek 176 alleen de spelers uit de demodata. Bijwerken: pas deze regel aan.
+const RANKING = "1 Luke Littler;2 Gian van Veen;3 Gerwyn Price;4 Luke Humphries;5 Jonny Clayton;6 Ross Smith;7 James Wade;8 Michael van Gerwen;9 Nathan Aspinall;10 Wessel Nijman;10 Stephen Bunting;12 Josh Rock;13 Ryan Searle;14 Danny Noppert;15 Chris Dobey;16 Gary Anderson;17 Luke Woodhouse;18 Jermaine Wattimena;19 Krzysztof Ratajski;20 Martin Schindler;21 Kevin Doets;22 Damon Heta;23 Dirk van Duijvenbode;24 Rob Cross;25 Cameron Menzies;26 Ryan Joyce;27 Andrew Gilding;28 Niels Zonneveld;29 William O'Connor;30 Niko Springer;31 Daryl Gurney;32 Dave Chisnall;33 Joe Cullen;34 Ricardo Pietreczko;35 Mike De Decker;36 Peter Wright;37 Michael Smith;38 Karel Sedlacek;38 Justin Hood;40 Callan Rydz;41 Jeffrey de Graaf;42 Sebastian Bialecki;43 Gabriel Clemens;43 Ricky Evans;45 James Hurrell;46 Kim Huybrechts;47 Brendan Dolan;48 Madars Razma;49 Raymond van Barneveld;50 Scott Williams;51 Bradley Brooks;52 Mensur Suljovic;53 Mickey Mansell;54 Keane Barry;55 Connor Scutt;56 Alan Soutar;57 Richard Veenstra;57 Ian White;59 Ritchie Edhouse;60 Rob Owen;61 Dimitri Van den Bergh;62 Lukas Wenig;63 Cristo Reyes;64 Max Hopp;65 Nick Kenny;66 Cam Crabtree;67 Maik Kuivenhoven;68 Martin Lukeman;69 Ryan Meikle;70 Mario Vandenbogaerde;71 Wesley Plaisier;72 Tom Sykes;73 Thibault Tricole;74 Beau Greaves;75 Tom Bissell;76 Adam Lipscombe;77 Charlie Manby;78 Darryl Pilgrim;79 Tommy Morris;80 Cor Dekker;81 Dominik Grüllich;82 Christian Kist;83 Andy Boulton;84 Jim Long;85 Joe Hunt;86 Henry Coates;86 Oskar Lukasiak;88 Darius Labanauskas;88 Jimmy van Schie;90 Thomas Lovely;91 Leon Weber;92 Viktor Tingstrom;93 Shane McGuirk;94 Marvin van Velzen;95 Alexander Merkx;96 Owen Bates;97 Tavis Dudeney;98 Adam Gawlas;99 Jurjen van der Velde;100 Greg Ritchie;101 Jeffrey de Zwaan;102 Kai Gotthardt;103 Adam Paxton;104 David Sharp;105 Stephen Burton;106 Chris Landman;107 Mervyn King;108 Benjamin Pratnemer;109 Martijn Dragt;110 Dennie Olde Kalter;110 Adam Warner;112 Tyler Thorpe;112 Jeffrey Sparidaans;114 Tommy Lishman;115 Sietse Lap;116 Derek Coulson;116 Niall Culleton;118 Rusty-Jake Rodriguez;118 Stefan Bellmont;118 Adam Leek;118 Scott Waites;122 Steve Lennon;123 Carl Sneyd;123 Jack Tweddell;125 Arno Merk;126 Maximilian Czerwinski;127 Stephen Rosney;128 Rhys Griffin;129 Stefaan Henderyck;130 Nathan Potter;131 Anton Ostlund;132 Harry Ward;133 Tytus Kanik;134 Samuel Price;135 Daniel Klose;136 Jack Aldridge;137 Daniel Ayres;138 Paolo Nebrida;138 Yorick Hofkens;140 Lewis Pride;140 Pascal Rupprecht;142 Jan Schmidt;143 Marvin Kraft;143 Andy Baetens;145 Paul Krohne;146 Boris Krcmar;147 Jonas Masalin;147 Michael Unterbuchner;149 Patrik Kovacs;150 Pero Ljubic;151 Archie Self;151 Christopher Wickenden;153 Johan Engstrom;154 Patrik Williams;154 Nandor Major;154 Dragutin Horvat;154 Marcel Hausotter;158 Adam Sevada;158 Lisa Ashton;158 Raymond Smith;161 Oliver Mitchell;162 Krzysztof Kciuk;162 Gyorgy Jehirszki;162 Jani Haavisto;162 Finn Behrens;162 Callum Goffin;167 Ted Evetts;167 Aden Kirk;167 Filip Bereza;167 Scott Campbell;171 Heine Uuldriks;171 Laszlo Kadar;171 Valters Melderis;174 Gilbert van der Meijden;174 Graham Hall;176 Teemu Harju;176 Andreas Harrysson;219 Jamai van den Herik;228 Jesús Salate";
+const plain = name => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").toLowerCase().trim();
+const rankOf = new Map(RANKING.split(";").map(r => [plain(r.slice(r.indexOf(" ") + 1)), parseInt(r, 10)]));
+// Naam met rankingplek erachter; onbekende spelers krijgen geen nummer
+const ranked = name => esc(name) + (rankOf.has(plain(name)) ? `&nbsp;<span class="wr">(${rankOf.get(plain(name))})</span>` : "");
+
+// ---------- Demodata: programma en uitslagen PDC WK 2026 (bron: Wikipedia), alleen demomodus ----------
+// [datum, aanvang in UTC, ronde, "speler 1,setstand,speler 2; ..."]. De walkover Clayton - Taylor is weggelaten.
+const WK2026 = [
+  ["2025-12-11","19:00","r1","Kim Huybrechts,1-3,Arno Merk;Michael Smith,3-0,Lisa Ashton;Luke Littler,3-0,Darius Labanauskas;Madars Razma,3-1,Jamai van den Herik"],
+  ["2025-12-12","12:30","r1","Niels Zonneveld,3-0,Haupai Puha;Ian White,3-2,Mervyn King;Ryan Searle,3-0,Chris Landman;Rob Cross,3-0,Cor Dekker"],
+  ["2025-12-12","19:00","r1","Ross Smith,2-3,Andreas Harrysson;Ricky Evans,3-0,Man Lok Leung;Gian van Veen,3-1,Cristo Reyes;Damon Heta,3-1,Steve Lennon"],
+  ["2025-12-13","12:30","r1","Mario Vandenbogaerde,0-3,David Davies;Andrew Gilding,3-1,Cam Crabtree;Luke Woodhouse,3-1,Boris Krčmar;Gary Anderson,3-2,Adam Hunt"],
+  ["2025-12-13","19:00","r1","Jeffrey de Graaf,1-3,Paul Lim;Wessel Nijman,3-0,Karel Sedláček;Luke Humphries,3-1,Ted Evetts;Gabriel Clemens,3-0,Alex Spellman"],
+  ["2025-12-14","12:30","r1","Ritchie Edhouse,0-3,Jonny Tata;Dom Taylor,3-0,Oskar Lukasiak;Richard Veenstra,2-3,Nitin Kumar;Joe Cullen,3-0,Bradley Brooks"],
+  ["2025-12-14","19:00","r1","Lukas Wenig,1-3,Wesley Plaisier;Dimitri Van den Bergh,0-3,Darren Beveridge;Stephen Bunting,3-2,Sebastian Białecki;James Hurrell,3-1,Stowe Buntz"],
+  ["2025-12-15","12:30","r1","Brendan Dolan,3-1,Tavis Dudeney;Cameron Menzies,2-3,Charlie Manby;Mensur Suljović,3-1,David Cameron;Peter Wright,3-0,Noa-Lynn van Leuven"],
+  ["2025-12-15","19:00","r1","Martin Lukeman,1-3,Max Hopp;Dirk van Duijvenbode,3-2,Andy Baetens;Jonny Clayton,3-1,Adam Lipscombe;Connor Scutt,3-2,Simon Whitlock"],
+  ["2025-12-16","12:30","r1","Alan Soutar,3-2,Teemu Harju;Nick Kenny,0-3,Justin Hood;Scott Williams,3-0,Paolo Nebrida;Chris Dobey,3-1,Xiaochen Zong"],
+  ["2025-12-16","19:00","r1","Ricardo Pietreczko,3-1,José de Sousa;Danny Noppert,3-1,Jurjen van der Velde;Gerwyn Price,3-0,Adam Gawlas;Niko Springer,1-3,Joe Comito"],
+  ["2025-12-17","19:00","r1","Matt Campbell,1-3,Adam Sevada;Raymond van Barneveld,0-3,Stefan Bellmont;James Wade,3-0,Ryusei Azemoto;Martin Schindler,3-1,Stephen Burton"],
+  ["2025-12-18","12:30","r1","Callan Rydz,3-0,Patrik Kovács;Thibault Tricole,0-3,Motomu Sakai;Ryan Joyce,3-0,Owen Bates;Mike De Decker,2-3,David Munyua"],
+  ["2025-12-18","19:00","r1","Jermaine Wattimena,3-2,Dominik Grüllich;Dave Chisnall,3-0,Fallon Sherrock;Michael van Gerwen,3-1,Mitsuhiko Tatsunami;Krzysztof Ratajski,3-0,Alexis Toylo"],
+  ["2025-12-19","12:30","r1","Kevin Doets,3-1,Matthew Dennant;Ryan Meikle,3-0,Jesús Salate;Mickey Mansell,2-3,Leonard Gates;Josh Rock,3-1,Gemma Hayter"],
+  ["2025-12-19","19:00","r1","William O'Connor,3-0,Krzysztof Kciuk;Daryl Gurney,3-2,Beau Greaves;Nathan Aspinall,3-1,Lourence Ilagan;Keane Barry,3-0,Tim Pusey"],
+  ["2025-12-20","12:30","r2","Ryan Searle,3-0,Brendan Dolan;Andreas Harrysson,3-0,Motomu Sakai;Dirk van Duijvenbode,2-3,James Hurrell;Dave Chisnall,2-3,Ricardo Pietreczko"],
+  ["2025-12-20","19:00","r2","Michael Smith,1-3,Niels Zonneveld;Chris Dobey,1-3,Andrew Gilding;Stephen Bunting,3-0,Nitin Kumar"],
+  ["2025-12-21","12:30","r2","Ryan Joyce,1-3,Krzysztof Ratajski;Joe Cullen,1-3,Mensur Suljović;Luke Woodhouse,3-0,Max Hopp;Rob Cross,3-1,Ian White"],
+  ["2025-12-21","19:00","r2","Martin Schindler,3-0,Keane Barry;Gerwyn Price,0-3,Wesley Plaisier;Luke Littler,3-0,David Davies;Damon Heta,3-2,Stefan Bellmont"],
+  ["2025-12-22","12:30","r2","Darren Beveridge,1-3,Madars Razma;Wessel Nijman,0-3,Gabriel Clemens;David Munyua,0-3,Kevin Doets;James Wade,2-3,Ricky Evans"],
+  ["2025-12-22","19:00","r2","Gian van Veen,3-1,Alan Soutar;Nathan Aspinall,3-0,Leonard Gates;Luke Humphries,3-0,Paul Lim;Charlie Manby,3-0,Adam Sevada"],
+  ["2025-12-23","12:30","r2","Jonny Tata,2-3,Ryan Meikle;Daryl Gurney,2-3,Callan Rydz;Jermaine Wattimena,3-2,Scott Williams;Peter Wright,0-3,Arno Merk"],
+  ["2025-12-23","19:00","r2","Danny Noppert,2-3,Justin Hood;Gary Anderson,3-1,Connor Scutt;Michael van Gerwen,3-1,William O'Connor;Josh Rock,3-0,Joe Comito"],
+  ["2025-12-27","12:30","r3","Wesley Plaisier,3-4,Krzysztof Ratajski;Andrew Gilding,1-4,Luke Woodhouse;Jonny Clayton,4-3,Niels Zonneveld"],
+  ["2025-12-27","19:00","r3","Andreas Harrysson,4-2,Ricardo Pietreczko;Stephen Bunting,3-4,James Hurrell;Luke Littler,4-0,Mensur Suljović"],
+  ["2025-12-28","12:30","r3","Martin Schindler,0-4,Ryan Searle;Damon Heta,0-4,Rob Cross;Gary Anderson,4-3,Jermaine Wattimena"],
+  ["2025-12-28","19:00","r3","Gian van Veen,4-1,Madars Razma;Luke Humphries,4-2,Gabriel Clemens;Michael van Gerwen,4-1,Arno Merk"],
+  ["2025-12-29","12:30","r3","Justin Hood,4-1,Ryan Meikle;Ricky Evans,2-4,Charlie Manby;Nathan Aspinall,3-4,Kevin Doets"],
+  ["2025-12-29","19:00","r3","Josh Rock,4-1,Callan Rydz"],
+  ["2025-12-29","19:00","r4","James Hurrell,0-4,Ryan Searle;Luke Littler,4-2,Rob Cross"],
+  ["2025-12-30","12:30","r4","Luke Woodhouse,2-4,Krzysztof Ratajski;Jonny Clayton,4-2,Andreas Harrysson;Justin Hood,4-0,Josh Rock"],
+  ["2025-12-30","19:00","r4","Charlie Manby,1-4,Gian van Veen;Michael van Gerwen,1-4,Gary Anderson;Luke Humphries,4-1,Kevin Doets"],
+  ["2026-01-01","12:30","qf","Ryan Searle,5-2,Jonny Clayton;Gary Anderson,5-2,Justin Hood"],
+  ["2026-01-01","19:00","qf","Luke Littler,5-0,Krzysztof Ratajski;Luke Humphries,1-5,Gian van Veen"],
+  ["2026-01-02","19:30","sf","Luke Littler,6-1,Ryan Searle;Gian van Veen,6-3,Gary Anderson"],
+  ["2026-01-03","20:00","f","Luke Littler,7-1,Gian van Veen"]
+];
+
+// Schuift het programma zo op dat speeldag 4 vandaag is: dag 1-3 hebben uitslagen, de rest staat open
+function dummyData() {
+  const data = { matches: {}, predictions: {} };
+  const DAY = 86400000;
+  const shift = Math.floor(Date.now() / DAY) * DAY - Date.parse("2025-12-14T00:00:00Z");
+  let nr = 0;
+  const addPick = (id, player, [s1, s2]) => data.predictions[`${id}_${player}`] = { matchId: id, player, s1, s2 };
+  for (const [date, time, round, list] of WK2026) {
+    for (const line of list.split(";")) {
+      const [p1, result, p2] = line.split(",");
+      const id = "m" + String(++nr).padStart(3, "0");
+      const startMs = Date.parse(`${date}T${time}:00Z`) + shift;
+      const played = date < "2025-12-14", today = date === "2025-12-14";
+      const real = result.split("-").map(Number);
+      data.matches[id] = { round, start: new Date(startMs).toISOString(), startMs, p1, p2,
+                           s1: played ? real[0] : null, s2: played ? real[1] : null };
+      PLAYERS.forEach((player, i) => {
+        // Verzonnen, maar vaste voorspellingen. Vandaag heeft Joeri nog niets ingevuld.
+        if (!played && !(today && player !== ADMIN && (nr + i) % 3)) return;
+        const sets = ROUNDS[round].sets, n = nr * 7 + i * 5, loser = n % sets;
+        const exact = played && n % 4 === 0;
+        addPick(id, player, exact ? real : n % 3 ? [sets, loser] : [loser, sets]);
+      });
+    }
+  }
+  return data;
+}
+
+// ---------- Opslag: Firestore, of lokaal (demo) zolang de config niet is ingevuld ----------
+async function createStore() {
+  if (firebaseConfig.apiKey === "VUL_IN") {
+    showBanner("Demomodus (alleen op dit apparaat): programma WK 2026, datums verschoven zodat speeldag 4 vandaag is. Pincodes: " + PLAYERS.map(p => `${p} ${DEMO_PINS[p]}`).join(", ") + ".");
+    const KEY = "darts-demo-v3";
+    try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+    const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} render(); };
+    const seed = () => { Object.assign(state, dummyData()); persist(); };
+    if (!Object.keys(state.matches).length) seed();
+    $("reset").hidden = false;
+    $("reset").onclick = seed;
+    setUser(PLAYERS.includes(remember.get()) ? remember.get() : "");
+    return {
+      async login(name, pin) {
+        if (DEMO_PINS[name] !== pin) throw new Error("Onjuiste pincode");
+        remember.set(name); setUser(name);
+      },
+      async logout() { remember.set(""); setUser(""); },
+      async save(col, id, data) { state[col][id] = data; persist(); },
+      async remove(col, id) { delete state[col][id]; persist(); }
+    };
+  }
+  const base = "https://www.gstatic.com/firebasejs/11.0.2/";
+  const { initializeApp } = await import(base + "firebase-app.js");
+  const fs = await import(base + "firebase-firestore.js");
+  const authLib = await import(base + "firebase-auth.js");
+  const app = initializeApp(firebaseConfig);
+  const db = fs.getFirestore(app), auth = authLib.getAuth(app);
+  const email = name => `${name.toLowerCase()}@${LOGIN_DOMAIN}`;
+  let listeners = [];
+  authLib.onAuthStateChanged(auth, user => {
+    listeners.forEach(stop => stop()); listeners = [];
+    state.matches = {}; state.predictions = {};
+    const name = PLAYERS.find(p => email(p) === user?.email) || "";
+    if (name) listeners = ["matches", "predictions"].map(col => fs.onSnapshot(fs.collection(db, col),
+      snap => { state[col] = Object.fromEntries(snap.docs.map(d => [d.id, d.data()])); render(); },
+      err => showBanner("Laden mislukt: " + err.message)));
+    setUser(name);
+  });
+  return {
+    login: (name, pin) => authLib.signInWithEmailAndPassword(auth, email(name), pin),
+    logout: () => authLib.signOut(auth),
+    save: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data),
+    remove: (col, id) => fs.deleteDoc(fs.doc(db, col, id))
+  };
+}
+
+// ---------- Logica ----------
+const hasStarted = m => Date.now() >= new Date(m.start).getTime();
+const hasResult = m => Number.isInteger(m.s1) && Number.isInteger(m.s2);
+const predictionFor = (id, player) => state.predictions[`${id}_${player}`];
+
+function options(sets) {
+  const left = [], right = [];
+  for (let i = 0; i < sets; i++) { left.push([sets, i]); right.push([i, sets]); }
+  return { left, right };   // beide kanten: grootste zege eerst
+}
+
+function score(m, p) {
+  if (!p || !hasResult(m)) return 0;
+  if (p.s1 === m.s1 && p.s2 === m.s2) return POINTS.exact;
+  return (p.s1 > p.s2) === (m.s1 > m.s2) ? POINTS.winner : 0;
+}
+
+// ---------- Weergave ----------
+const dayOf = iso => new Date(iso).toLocaleDateString("sv-SE"); // lokale datum als jjjj-mm-dd
+
+function renderDays(all) {
+  const days = [...new Set(all.map(([, m]) => dayOf(m.start)))];
+  if (!days.includes(day)) {
+    const today = dayOf(new Date());
+    day = days.find(d => d >= today) || days.at(-1) || "";
+  }
+  const html = days.map((d, i) => {
+    const done = all.filter(([, m]) => dayOf(m.start) === d).every(([, m]) => hasResult(m));
+    const label = new Date(d + "T12:00").toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
+    return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}">${label}<small>Dag ${i + 1}${done ? " ✓" : ""}</small></button>`;
+  }).join("");
+  document.querySelectorAll(".days").forEach(bar => {
+    const x = bar.scrollLeft;
+    bar.innerHTML = html;
+    bar.scrollLeft = x;
+    const b = bar.querySelector(".active"); // gekozen dag in beeld houden
+    if (b && bar.clientWidth && (b.offsetLeft < bar.scrollLeft || b.offsetLeft + b.offsetWidth > bar.scrollLeft + bar.clientWidth))
+      bar.scrollLeft = b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2;
+  });
+}
+const fmt = iso => new Date(iso).toLocaleString("nl-NL", { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
+
+const timeOf = iso => new Date(iso).toLocaleTimeString("nl-NL", { hour:"2-digit", minute:"2-digit" });
+
+function matchRow([id, m]) {
+  const done = hasResult(m), open = !hasStarted(m) && !done, expanded = id === openId;
+  const round = ROUNDS[m.round], mine = predictionFor(id, me), pts = score(m, mine);
+  const tip = mine ? `${mine.s1}-${mine.s2}` : "";
+  const voted = PLAYERS.filter(p => predictionFor(id, p));
+  const sub = open ? (voted.length ? "Voorspeld: " + voted.map(esc).join(", ") : "Nog niemand heeft voorspeld")
+                   : (tip ? "Jouw voorspelling: " + tip : "Geen voorspelling van jou");
+  const value = done ? `${m.s1}-${m.s2}` : tip || (open ? "Kies" : "–");
+  const tone = done ? "badge " + (pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none") : open ? "pick" : "muted";
+  const foot = done ? `${pts ? "+" : ""}${pts} pt` : open ? timeOf(m.start) : "Bezig";
+  let details = "";
+  if (expanded && open) {
+    const o = options(round.sets);
+    const group = (name, list) => `<small>${ranked(name)} wint</small><div class="scores">` + list.map(([a, b]) =>
+      `<button type="button" data-match="${esc(id)}" data-s1="${a}" data-s2="${b}" class="${mine && mine.s1 === a && mine.s2 === b ? "active" : ""}">${a}-${b}</button>`).join("") + `</div>`;
+    details = group(m.p1, o.left) + group(m.p2, o.right);
+  } else if (expanded) {
+    details = PLAYERS.map(name => {
+      const p = predictionFor(id, name), n = score(m, p);
+      const cls = !done || !p ? "" : n === POINTS.exact ? "good exact" : n ? "good" : "wrong";
+      return `<p class="${cls}"><span>${esc(name)}</span><span>${p ? `${p.s1}-${p.s2}` : "–"}${done ? ` · ${n} pt` : ""}</span></p>`;
+    }).join("");
+  }
+  return `<article class="match">
+    <button type="button" class="item" data-open="${esc(id)}" aria-expanded="${expanded}">
+      <span><b>${ranked(m.p1)}</b><b>${ranked(m.p2)}</b><small>${sub}</small></span>
+      <span class="side ${tone}"><b>${value}</b><small>${foot}</small></span>
+    </button>
+    ${details ? `<div class="details">${details}</div>` : ""}</article>`;
+}
+
+// Kop boven de eerste wedstrijd van elke ronde
+const roundHead = (m, previous) => previous?.round === m.round ? ""
+  : `<h2 class="roundhead">${ROUNDS[m.round].name}<small>eerst tot ${ROUNDS[m.round].sets} sets</small></h2>`;
+
+// Kop boven de lijst: datum met een badge voor wat nu voor jou telt
+function dayHead(list) {
+  const todo = list.filter(([id, m]) => !hasStarted(m) && !hasResult(m) && !predictionFor(id, me)).length;
+  const done = list.filter(([, m]) => hasResult(m));
+  const points = done.reduce((sum, [id, m]) => sum + score(m, predictionFor(id, me)), 0);
+  const [tone, text] = todo ? ["", `${todo} te voorspellen`]
+    : done.length ? [points ? "good" : "wrong", `${points ? "+" : ""}${points} pt`]
+    : list.some(([, m]) => !hasStarted(m)) ? ["good", "Alles ingevuld"] : ["", "Bezig"];
+  const date = new Date(day + "T12:00").toLocaleDateString("nl-NL", { weekday:"long", day:"numeric", month:"long" });
+  return `<div class="dayhead"><span>${date}</span><span class="pill ${tone}">${text}</span></div>`;
+}
+
+function render() {
+  const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start));
+  const done = all.filter(([, m]) => hasResult(m));
+  renderDays(all);
+  const shown = all.filter(([, m]) => dayOf(m.start) === day);
+  $("dayMatches").innerHTML = shown.length
+    ? dayHead(shown) + shown.map((entry, i) => roundHead(entry[1], shown[i - 1]?.[1]) + matchRow(entry)).join("")
+    : `<p class="meta">Nog geen wedstrijden. ${esc(ADMIN)} voegt ze toe via Beheer.</p>`;
+
+  const table = PLAYERS.map(name => {
+    let points = 0, exact = 0, winner = 0;
+    for (const [id, m] of done) {
+      const s = score(m, predictionFor(id, name));
+      points += s;
+      if (s === POINTS.exact) exact++; else if (s) winner++;
+    }
+    return { name, points, exact, winner };
+  }).sort((a, b) => b.points - a.points || b.exact - a.exact);
+  $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div><ol>` +
+    table.map((r, i) => `<li class="rank"><div class="item">
+      <span class="icon" style="--c:${PLAYER_COLORS[PLAYERS.indexOf(r.name)]}">${esc(r.name[0])}</span>
+      <span><b>${i + 1}. ${esc(r.name)}</b><small>${r.exact} exact · ${r.winner} alleen winnaar</small></span>
+      <span class="side"><b>${r.points}</b><small>punten</small></span></div></li>`).join("") +
+    `</ol><p class="note">Exacte setstand: ${POINTS.exact} punten. Alleen de winnaar goed: ${POINTS.winner} punten.</p>`;
+
+  $("results").innerHTML = shown.map(([id, m]) => {
+    const o = options(ROUNDS[m.round].sets);
+    const current = hasResult(m) ? `${m.s1}-${m.s2}` : "";
+    return `<div class="card"><div class="meta"><span>${ROUNDS[m.round].name}</span><span>${fmt(m.start)}</span></div>
+      <div>${ranked(m.p1)} - ${ranked(m.p2)}</div>
+      <div class="row"><select data-result="${esc(id)}" aria-label="Uitslag"><option value="">Nog geen uitslag</option>
+      ${[...o.left, ...o.right].map(([a, b]) => `<option ${current === `${a}-${b}` ? "selected" : ""}>${a}-${b}</option>`).join("")}</select>
+      <button data-delete="${esc(id)}">Verwijder</button></div></div>`;
+  }).join("");
+}
+
+function showTab(tab) {
+  for (const s of ["matches", "standings", "admin"]) $(s).hidden = s !== tab;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  if (me) render(); // dagbalk goed zetten zodra het tabblad zichtbaar is
+}
+
+function setUser(name) {
+  me = name;
+  $("loginForm").hidden = !!me;
+  $("app").hidden = $("user").hidden = !me;
+  $("userName").textContent = me;
+  $("adminTab").hidden = me !== ADMIN;
+  day = openId = "";
+  showTab("matches");
+  render();
+}
+
+// ---------- Acties ----------
+$("loginName").innerHTML = PLAYERS.map(p => `<option>${esc(p)}</option>`).join("");
+$("round").innerHTML = Object.entries(ROUNDS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
+
+const store = await createStore().catch(e => { showBanner("Verbinden mislukt: " + e.message); throw e; });
+const attempt = promise => promise.catch(e => alert("Opslaan mislukt: " + e.message));
+
+// Bewust geen form-submit: die wordt geblokkeerd in afgeschermde previews
+async function login() {
+  $("loginError").textContent = "";
+  try { await store.login($("loginName").value, $("pin").value); $("pin").value = ""; }
+  catch { $("loginError").textContent = "Inloggen mislukt. Controleer je naam en pincode."; }
+}
+$("loginBtn").addEventListener("click", login);
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); login(); } });
+$("logout").addEventListener("click", () => attempt(store.logout()));
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.tab) showTab(b.dataset.tab);
+  if (b.dataset.day) { day = b.dataset.day; openId = ""; render(); }
+  if (b.dataset.open) {
+    openId = openId === b.dataset.open ? "" : b.dataset.open;
+    render();
+    document.querySelector(`[data-open="${openId || b.dataset.open}"]`)?.focus({ preventScroll: true });
+  }
+  if (b.dataset.match) {
+    const id = b.dataset.match, m = state.matches[id];
+    if (!m || hasStarted(m) || hasResult(m)) { alert("Deze wedstrijd is gesloten."); return render(); }
+    attempt(store.save("predictions", `${id}_${me}`, { matchId: id, player: me, s1: +b.dataset.s1, s2: +b.dataset.s2 }));
+  }
+  if (b.dataset.delete && confirm("Wedstrijd verwijderen?")) attempt(store.remove("matches", b.dataset.delete));
+});
+
+document.addEventListener("change", e => {
+  const id = e.target.dataset.result;
+  if (!id) return;
+  const [s1, s2] = e.target.value ? e.target.value.split("-").map(Number) : [null, null];
+  attempt(store.save("matches", id, { ...state.matches[id], s1, s2 }));
+});
+
+$("addBtn").addEventListener("click", async () => {
+  const failed = [];
+  for (const line of $("lines").value.split("\n").map(l => l.trim()).filter(Boolean)) {
+    const hit = line.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\|\s*(.+?)\s+[-–]\s+(.+)$/);
+    const date = hit && new Date(`${hit[1]}T${hit[2]}`);
+    if (!date || isNaN(date)) { failed.push(line); continue; }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    try {
+      await store.save("matches", id, { round: $("round").value, start: date.toISOString(), startMs: date.getTime(), p1: hit[3], p2: hit[4], s1: null, s2: null });
+    } catch (err) { failed.push(line); }
+  }
+  $("lines").value = failed.join("\n");
+  if (failed.length) alert("Niet toegevoegd (controleer het formaat of de verbinding):\n" + failed.join("\n"));
+});
+
+render();
+setInterval(() => { if (!document.activeElement?.dataset.result) render(); }, 30000); // sluit wedstrijden op tijd
+</script>
+</body>
+</html>
