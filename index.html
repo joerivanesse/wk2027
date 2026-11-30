@@ -85,6 +85,32 @@
   .picks .miss { filter:grayscale(1); opacity:.4; }
   .picks .hit-exact + .mini, .picks .hit-winner + .mini { margin-left:-4px; }
   @media (max-width:360px) { .picks .mini { width:23px; height:23px; } .picks .mini + .mini { margin-left:-9px; } }
+  /* Wereldkampioen */
+  #champion .champcard { margin-bottom:14px; padding:16px; border-radius:22px; background:linear-gradient(135deg, #ffe08a, #f2b53a); color:#3d2a00; box-shadow:var(--shadow); }
+  .champtitle { display:flex; align-items:center; gap:10px; }
+  .champtitle svg { flex:none; width:34px; height:34px; fill:#7a5200; }
+  .champtitle strong { display:block; font-size:1.15rem; line-height:1.2; }
+  .champtitle small { color:#6b4a05; }
+  .prizes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; text-align:center; }
+  .prizes span { padding:8px 4px; border-radius:14px; background:rgba(255,255,255,.65); font-size:.8rem; line-height:1.25; }
+  .prizes b { display:block; font-size:1.5rem; }
+  #champion button { font:inherit; cursor:pointer; }
+  .champmain { width:100%; padding:13px; border:0; border-radius:14px; background:#17254a; color:#fff; font-weight:700 !important; }
+  .champgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .champgrid button { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:10px; border:2px solid transparent; border-radius:14px; background:#fff; color:var(--text); text-align:left; font-size:.88rem; font-weight:600; line-height:1.25; }
+  .champgrid button.on { border-color:#17254a; background:#fffaf0; }
+  .champgrid small { color:#8a5d00; font-weight:700; }
+  #champion select { width:100%; margin:0; padding:12px; border:0; border-radius:14px; background:#fff; color:var(--text); font:inherit; }
+  .champpick { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:10px 12px; border-radius:14px; background:#fff; color:var(--text); }
+  .champpick b { display:block; } .champpick small { color:var(--muted); }
+  .champpick button { flex:none; padding:8px 12px; border:0; border-radius:99px; background:#17254a; color:#fff; font-size:.8rem !important; font-weight:600 !important; }
+  .champcard > p { margin:10px 0 0; font-size:.8rem; color:#5c3f00; }
+  .champs { list-style:none; margin:0; padding:0; }
+  .champs li { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .champs li > span:nth-child(2) { min-width:0; } .champs b { display:block; font-weight:600; } .champs small { color:var(--muted); }
+  .champs .pill { flex:none; margin-left:auto; }
+  .champs .out .choice { text-decoration:line-through; color:var(--muted); }
+  .pill.gold, .pts-champ { background:#e09a14; color:#fff; }
   .pts-none { background:#cf4f4a; } .pts-winner { background:#2f9461; } .pts-exact { background:#7048e8; }
   .good { color:var(--teal); } .wrong { color:var(--coral); } .pick { color:var(--blue); } .muted { color:var(--muted); }
   .details { margin:0 0 16px; font-size:.9rem; }
@@ -227,6 +253,7 @@
     <button data-tab="admin" id="adminTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Beheer</button>
   </nav>
   <section id="matches">
+    <div id="champion"></div>
     <button type="button" id="next" hidden></button>
     <div class="days"></div>
     <div id="dayMatches"></div>
@@ -258,7 +285,8 @@ const PASSWORD_SUFFIX = "00"; // Firebase eist minimaal 6 tekens: pincode 1234 h
 const DEMO_PINS = { Joeri: "1111", Rick: "2222", Rianne: "3333", Tessa: "4444" }; // alleen demomodus
 const POINTS = { winner: 5, exact: 8 };   // exact = 8 punten totaal, alleen winnaar = 5
 const LOCK_MINUTES = 15; // voorspellen sluit zoveel minuten vóór de sessie (ook aanpassen in firestore.rules)
-const TOURNAMENT_START = "2026-12-11T20:00:00+01:00";
+const TOURNAMENT_START = "2026-12-11T20:00:00+01:00"; // ook de deadline van de kampioensvraag (zie firestore.rules)
+const CHAMPION = { favourite: "Luke Littler", favouritePoints: 30, otherPoints: 50 }; // punten voor de juiste wereldkampioen
 const firebaseConfig = {
   apiKey: "AIzaSyCRxi8Wgi3dESBaxHvdt-AryqTAWgClst4",
   authDomain: "wk-darts-2027.firebaseapp.com",
@@ -279,7 +307,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Profielfoto uit de map avatars/, met de eerste letter als reserve wanneer het bestand ontbreekt
 const avatar = (name, cls) => `<span class="${cls}" style="--c:${PLAYER_COLORS[PLAYERS.indexOf(name)]}">${esc(name[0])}<img src="avatars/${name.toLowerCase()}.svg" alt="" onerror="this.remove()"></span>`;
-const state = { matches: {}, predictions: {} };
+const state = { matches: {}, predictions: {}, champions: {} };
 const remember = {
   get() { try { return localStorage.getItem("darts-who"); } catch { return null; } },
   set(v) { try { localStorage.setItem("darts-who", v); } catch {} }
@@ -287,6 +315,7 @@ const remember = {
 let me = "";   // ingelogde speler
 let day = "";  // gekozen speeldag (jjjj-mm-dd)
 let openId = ""; // uitgeklapte wedstrijd
+let choosing = false; // keuzelijst voor de wereldkampioen staat open
 let nextChange = Infinity;
 
 function showBanner(text) { $("banner").textContent = text; $("banner").hidden = false; }
@@ -391,7 +420,8 @@ const WK2026 = [
 
 // Schuift het programma zo op dat speeldag 4 vandaag is: dag 1-3 hebben uitslagen, de rest staat open
 function dummyData() {
-  const data = { matches: {}, predictions: {} };
+  // Rick en Tessa hebben al een kampioen gekozen, Joeri en Rianne nog niet
+  const data = { matches: {}, predictions: {}, champions: { Rick: { player: "Rick", pick: "Luke Littler" }, Tessa: { player: "Tessa", pick: "Michael van Gerwen" } } };
   const DAY = 86400000;
   const shift = Math.floor(Date.now() / DAY) * DAY - Date.parse("2025-12-14T00:00:00Z");
   let nr = 0;
@@ -449,9 +479,9 @@ async function createStore() {
   let listeners = [];
   authLib.onAuthStateChanged(auth, user => {
     listeners.forEach(stop => stop()); listeners = [];
-    state.matches = {}; state.predictions = {};
+    state.matches = {}; state.predictions = {}; state.champions = {};
     const name = PLAYERS.find(p => email(p) === user?.email) || "";
-    if (name) listeners = ["matches", "predictions"].map(col => fs.onSnapshot(fs.collection(db, col),
+    if (name) listeners = ["matches", "predictions", "champions"].map(col => fs.onSnapshot(fs.collection(db, col),
       snap => { state[col] = Object.fromEntries(snap.docs.map(d => [d.id, d.data()])); render(); },
       err => showBanner("Laden mislukt: " + err.message)));
     setUser(name);
@@ -481,6 +511,67 @@ function score(m, p) {
   if (!p || !hasResult(m)) return 0;
   if (p.s1 === m.s1 && p.s2 === m.s2) return POINTS.exact;
   return (p.s1 > p.s2) === (m.s1 > m.s2) ? POINTS.winner : 0;
+}
+
+// ---------- Wereldkampioen ----------
+const championDeadline = () => new Date(TOURNAMENT_START).getTime() - LOCK_MINUTES * 60000;
+const championClosed = () => Date.now() >= championDeadline();
+const championOf = name => state.champions[name]?.pick || "";
+const worth = pick => plain(pick) === plain(CHAMPION.favourite) ? CHAMPION.favouritePoints : CHAMPION.otherPoints;
+const winnerOf = m => m.s1 > m.s2 ? m.p1 : m.p2;
+// Punten komen erbij zodra de uitslag van de finale is ingevuld
+function championBonus(done, name) {
+  const final = done.find(([, m]) => m.round === "f"), pick = championOf(name);
+  return final && pick && plain(winnerOf(final[1])) === plain(pick) ? worth(pick) : 0;
+}
+
+// Keuzelijst: de deelnemers uit ronde 1 zodra die compleet is, anders de wereldranglijst
+function candidates() {
+  const field = [...new Set(Object.values(state.matches).filter(m => m.round === "r1").flatMap(m => [m.p1, m.p2]))];
+  const names = field.length >= 128 ? field : RANKING.split(";").map(r => r.slice(r.indexOf(" ") + 1));
+  const place = n => rankOf.get(plain(n)) || 999;
+  return names.sort((a, b) => place(a) - place(b) || a.localeCompare(b));
+}
+
+const TROPHY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h4v3a5 5 0 0 1-4.7 5A6 6 0 0 1 13 15.9V18h3l1 4H7l1-4h3v-2.1A6 6 0 0 1 6.700 12 5 5 0 0 1 2 7V4h4zm0 4H4v1a3 3 0 0 0 2 2.800zm12 0v3.800A3 3 0 0 0 20 7V6z"/></svg>`;
+const prizes = () => `<div class="prizes"><span><b>${CHAMPION.favouritePoints} pt</b>je kiest ${esc(CHAMPION.favourite)} en hij wint</span>
+  <span><b>${CHAMPION.otherPoints} pt</b>je kiest een andere darter en die wint</span></div>`;
+
+// Kaart bovenaan de wedstrijden, zolang er nog gekozen kan worden
+function championCard() {
+  if (championClosed()) { $("champion").innerHTML = ""; return; }
+  const pick = championOf(me), until = championDeadline(), list = candidates();
+  const date = new Date(until).toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
+  const others = PLAYERS.filter(p => p !== me && championOf(p));
+  let body;
+  if (choosing) {
+    const top = list.slice(0, 8), rest = list.slice(8).sort((a, b) => a.localeCompare(b));
+    body = prizes() + `<div class="champgrid">${top.map(n => `<button type="button" class="${n === pick ? "on" : ""}" data-champion="${esc(n)}"><span>${ranked(n)}</span><small>${worth(n)} pt</small></button>`).join("")}</div>
+      <select data-champion-other aria-label="Andere darter"><option value="">Andere darter (${CHAMPION.otherPoints} pt)…</option>
+      ${rest.map(n => `<option value="${esc(n)}" ${n === pick ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <div class="champpick"><small>${pick ? `Nu gekozen: ${esc(pick)}` : "Nog niets gekozen"}</small><button type="button" data-champion-toggle>Sluiten</button></div>`;
+  } else if (pick) {
+    body = `<div class="champpick"><span><b>${ranked(pick)}</b><small>${worth(pick)} pt als hij wint</small></span><button type="button" data-champion-toggle>Wijzig</button></div>`;
+  } else {
+    body = prizes() + `<button type="button" class="champmain" data-champion-toggle>Kies jouw wereldkampioen</button>`;
+  }
+  $("champion").innerHTML = `<div class="champcard"><div class="champtitle">${TROPHY}<span><strong>${pick ? "Jouw wereldkampioen" : "Wie wordt wereldkampioen?"}</strong>
+    <small>Kiezen kan tot ${date} ${timeOf(until)} · nog ${countdown(until)}</small></span></div>${body}
+    <p>${others.length ? `Al gekozen: ${others.map(esc).join(", ")}` : "Nog niemand anders heeft gekozen"}</p></div>`;
+}
+
+// Overzicht in de tussenstand: vóór de deadline alleen wie gekozen heeft, daarna ook wie wat koos
+function championList(done) {
+  const closed = championClosed(), final = done.find(([, m]) => m.round === "f");
+  const rows = PLAYERS.map(name => {
+    const pick = championOf(name), visible = pick && (closed || name === me);
+    const out = visible && done.some(([, m]) => [m.p1, m.p2].some(n => plain(n) === plain(pick)) && plain(winnerOf(m)) !== plain(pick));
+    const bonus = championBonus(done, name);
+    const text = visible ? `<span class="choice">${ranked(pick)}</span>` : `<small>${pick ? "Heeft gekozen" : closed ? "Geen keuze" : "Nog niet gekozen"}</small>`;
+    const pill = !visible ? "" : bonus ? `<span class="pill gold">+${bonus} pt</span>` : out || final ? `<span class="pill closed">Uitgeschakeld</span>` : `<span class="pill">${worth(pick)} pt</span>`;
+    return `<li class="${out ? "out" : ""}">${avatar(name, "mini")}<span><b>${esc(name)}</b>${text}</span>${pill}</li>`;
+  }).join("");
+  return `<h2>Wereldkampioen</h2><p class="note">Juiste winnaar: ${esc(CHAMPION.favourite)} ${CHAMPION.favouritePoints} pt, iedere andere darter ${CHAMPION.otherPoints} pt.</p><ul class="champs">${rows}</ul>`;
 }
 
 // ---------- Weergave ----------
@@ -616,7 +707,8 @@ function ranking(done) {
       points += s;
       if (s === POINTS.exact) exact++; else if (s) winner++;
     }
-    return { name, points, exact, winner };
+    const bonus = championBonus(done, name);
+    return { name, points: points + bonus, exact, winner, bonus };
   }).sort((a, b) => b.points - a.points || b.exact - a.exact);
   table.forEach(r => r.pos = 1 + table.filter(o => o.points > r.points || o.points === r.points && o.exact > r.exact).length);
   return table;
@@ -638,7 +730,10 @@ function progress(done) {
   const days = [...new Set(done.map(([, m]) => dayOf(m.start)))];
   const series = PLAYERS.map(name => {
     let total = 0;
-    return { name, values: [0, ...days.map(d => total += done.filter(([, m]) => dayOf(m.start) === d).reduce((sum, [id, m]) => sum + score(m, predictionFor(id, name)), 0))] };
+    return { name, values: [0, ...days.map(d => {
+      const list = done.filter(([, m]) => dayOf(m.start) === d);
+      return total += list.reduce((sum, [id, m]) => sum + score(m, predictionFor(id, name)), championBonus(list, name));
+    })] };
   });
   const W = 340, H = 200, L = 28, R = 62, T = 16, B = 24;
   const max = Math.max(10, ...series.map(s => s.values.at(-1)));
@@ -685,24 +780,25 @@ function renderStandings(done) {
     return `<li class="rank">
       <div class="rtop"><span class="pos">${r.pos}</span>${avatar(r.name, "mini")}<b>${esc(r.name)}</b>${arrow}
         <span class="gap">${!leader ? "" : r.pos === 1 ? (shared ? "Gedeeld koploper" : "Koploper") : r.points === leader ? "Minder exact goed" : `${leader - r.points} pt achter`}</span></div>
-      <div class="bar" aria-hidden="true"><i class="pts-exact" style="width:${width(r.exact * POINTS.exact)}%"></i><i class="pts-winner" style="width:${width(r.winner * POINTS.winner)}%"></i></div>
-      <div class="rbottom"><small>${r.exact}× exact · ${r.winner}× winnaar</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
+      <div class="bar" aria-hidden="true"><i class="pts-exact" style="width:${width(r.exact * POINTS.exact)}%"></i><i class="pts-winner" style="width:${width(r.winner * POINTS.winner)}%"></i><i class="pts-champ" style="width:${width(r.bonus)}%"></i></div>
+      <div class="rbottom"><small>${r.exact}× exact · ${r.winner}× winnaar${r.bonus ? ` · +${r.bonus} kampioen` : ""}</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
   }).join("");
   $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div>` +
     podium(table, leader > 0) +
     (done.length ? `<ol>${rows}</ol>
       <div class="legend"><span><i class="pts-exact">${POINTS.exact}</i>Exact goed</span><span><i class="pts-winner">${POINTS.winner}</i>Winnaar goed</span><span><i class="pts-none">0</i>Mis</span><span><i class="nopick">–</i>Niet ingevuld</span></div>
-      <p class="note">De rondjes zijn de laatste 5 wedstrijden, rechts de nieuwste.</p>${progress(done)}`
-    : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>`);
+      <p class="note">De rondjes zijn de laatste 5 wedstrijden, rechts de nieuwste.</p>${championList(done)}${progress(done)}`
+    : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>${championList(done)}`);
 }
 
 function render() {
   const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start));
   const done = all.filter(([, m]) => hasResult(m));
+  championCard();
   renderDays(all);
   nextDeadline(all);
   // eerstvolgende moment waarop iets sluit of begint
-  nextChange = Math.min(...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()]).filter(t => t > Date.now()));
+  nextChange = Math.min(...[championDeadline(), ...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()])].filter(t => t > Date.now()));
   const shown = all.filter(([, m]) => dayOf(m.start) === day);
   $("dayMatches").innerHTML = shown.length
     ? dayHead(shown) + shown.map((entry, i) => roundHead(entry[1], shown[i - 1]?.[1]) + matchRow(entry)).join("")
@@ -744,7 +840,7 @@ function setUser(name) {
   $("userName").textContent = me;
   $("userAvatar").innerHTML = me ? avatar(me, "mini") : "";
   $("adminTab").hidden = me !== ADMIN;
-  day = openId = "";
+  day = openId = ""; choosing = false;
   showTab("matches");
   render();
 }
@@ -810,10 +906,20 @@ document.addEventListener("click", e => {
     savedTimer = setTimeout(() => savedId = "", 600); // korte animatie op het zojuist ingevulde blok
     attempt(store.save("predictions", `${id}_${me}`, { matchId: id, player: me, s1: +b.dataset.s1, s2: +b.dataset.s2 }));
   }
+  if ("championToggle" in b.dataset) { choosing = !choosing; render(); }
+  if (b.dataset.champion) saveChampion(b.dataset.champion);
   if (b.dataset.delete && confirm("Wedstrijd verwijderen?")) attempt(store.remove("matches", b.dataset.delete));
 });
 
+function saveChampion(pick) {
+  if (championClosed()) { alert("De deadline voor de wereldkampioen is verstreken."); return render(); }
+  choosing = false;
+  attempt(store.save("champions", me, { player: me, pick }));
+  render();
+}
+
 document.addEventListener("change", e => {
+  if ("championOther" in e.target.dataset && e.target.value) return saveChampion(e.target.value);
   const id = e.target.dataset.result;
   if (!id) return;
   const [s1, s2] = e.target.value ? e.target.value.split("-").map(Number) : [null, null];
