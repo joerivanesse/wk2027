@@ -96,6 +96,8 @@
   .scores button.active { background:var(--blue); border-color:var(--blue); color:#fff; }
   ol { margin:0; padding:0; }
   .note { color:var(--muted); font-size:.8rem; }
+  .nowrap { white-space:nowrap; }
+  .flag { display:inline-block; width:20px; height:15px; margin-right:7px; border-radius:3px; box-shadow:0 0 0 1px rgba(23,57,95,.18); vertical-align:-1px; object-fit:cover; }
   .wr { color:#a3afc2; font-weight:400; font-size:.8em; }
   /* Deadline: kaart bovenaan en regel per sessie */
   #next { display:block; width:100%; text-align:left; margin-bottom:6px; padding:16px 18px; border:0; border-radius:22px; color:#fff;
@@ -292,10 +294,58 @@ function showBanner(text) { $("banner").textContent = text; $("banner").hidden =
 // ---------- PDC-wereldranglijst, stand na de Grand Slam of Darts, november 2026 (bron: dartsnews.com) ----------
 // Vanaf plek 176 alleen de spelers uit de demodata. Bijwerken: pas deze regel aan.
 const RANKING = "1 Luke Littler;2 Gian van Veen;3 Gerwyn Price;4 Luke Humphries;5 Jonny Clayton;6 Ross Smith;7 James Wade;8 Michael van Gerwen;9 Nathan Aspinall;10 Wessel Nijman;10 Stephen Bunting;12 Josh Rock;13 Ryan Searle;14 Danny Noppert;15 Chris Dobey;16 Gary Anderson;17 Luke Woodhouse;18 Jermaine Wattimena;19 Krzysztof Ratajski;20 Martin Schindler;21 Kevin Doets;22 Damon Heta;23 Dirk van Duijvenbode;24 Rob Cross;25 Cameron Menzies;26 Ryan Joyce;27 Andrew Gilding;28 Niels Zonneveld;29 William O'Connor;30 Niko Springer;31 Daryl Gurney;32 Dave Chisnall;33 Joe Cullen;34 Ricardo Pietreczko;35 Mike De Decker;36 Peter Wright;37 Michael Smith;38 Karel Sedlacek;38 Justin Hood;40 Callan Rydz;41 Jeffrey de Graaf;42 Sebastian Bialecki;43 Gabriel Clemens;43 Ricky Evans;45 James Hurrell;46 Kim Huybrechts;47 Brendan Dolan;48 Madars Razma;49 Raymond van Barneveld;50 Scott Williams;51 Bradley Brooks;52 Mensur Suljovic;53 Mickey Mansell;54 Keane Barry;55 Connor Scutt;56 Alan Soutar;57 Richard Veenstra;57 Ian White;59 Ritchie Edhouse;60 Rob Owen;61 Dimitri Van den Bergh;62 Lukas Wenig;63 Cristo Reyes;64 Max Hopp;65 Nick Kenny;66 Cam Crabtree;67 Maik Kuivenhoven;68 Martin Lukeman;69 Ryan Meikle;70 Mario Vandenbogaerde;71 Wesley Plaisier;72 Tom Sykes;73 Thibault Tricole;74 Beau Greaves;75 Tom Bissell;76 Adam Lipscombe;77 Charlie Manby;78 Darryl Pilgrim;79 Tommy Morris;80 Cor Dekker;81 Dominik Grüllich;82 Christian Kist;83 Andy Boulton;84 Jim Long;85 Joe Hunt;86 Henry Coates;86 Oskar Lukasiak;88 Darius Labanauskas;88 Jimmy van Schie;90 Thomas Lovely;91 Leon Weber;92 Viktor Tingstrom;93 Shane McGuirk;94 Marvin van Velzen;95 Alexander Merkx;96 Owen Bates;97 Tavis Dudeney;98 Adam Gawlas;99 Jurjen van der Velde;100 Greg Ritchie;101 Jeffrey de Zwaan;102 Kai Gotthardt;103 Adam Paxton;104 David Sharp;105 Stephen Burton;106 Chris Landman;107 Mervyn King;108 Benjamin Pratnemer;109 Martijn Dragt;110 Dennie Olde Kalter;110 Adam Warner;112 Tyler Thorpe;112 Jeffrey Sparidaans;114 Tommy Lishman;115 Sietse Lap;116 Derek Coulson;116 Niall Culleton;118 Rusty-Jake Rodriguez;118 Stefan Bellmont;118 Adam Leek;118 Scott Waites;122 Steve Lennon;123 Carl Sneyd;123 Jack Tweddell;125 Arno Merk;126 Maximilian Czerwinski;127 Stephen Rosney;128 Rhys Griffin;129 Stefaan Henderyck;130 Nathan Potter;131 Anton Ostlund;132 Harry Ward;133 Tytus Kanik;134 Samuel Price;135 Daniel Klose;136 Jack Aldridge;137 Daniel Ayres;138 Paolo Nebrida;138 Yorick Hofkens;140 Lewis Pride;140 Pascal Rupprecht;142 Jan Schmidt;143 Marvin Kraft;143 Andy Baetens;145 Paul Krohne;146 Boris Krcmar;147 Jonas Masalin;147 Michael Unterbuchner;149 Patrik Kovacs;150 Pero Ljubic;151 Archie Self;151 Christopher Wickenden;153 Johan Engstrom;154 Patrik Williams;154 Nandor Major;154 Dragutin Horvat;154 Marcel Hausotter;158 Adam Sevada;158 Lisa Ashton;158 Raymond Smith;161 Oliver Mitchell;162 Krzysztof Kciuk;162 Gyorgy Jehirszki;162 Jani Haavisto;162 Finn Behrens;162 Callum Goffin;167 Ted Evetts;167 Aden Kirk;167 Filip Bereza;167 Scott Campbell;171 Heine Uuldriks;171 Laszlo Kadar;171 Valters Melderis;174 Gilbert van der Meijden;174 Graham Hall;176 Teemu Harju;176 Andreas Harrysson;219 Jamai van den Herik;228 Jesús Salate";
-const plain = name => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").toLowerCase().trim();
+const plain = name => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/’/g, "'").toLowerCase().trim();
 const rankOf = new Map(RANKING.split(";").map(r => [plain(r.slice(r.indexOf(" ") + 1)), parseInt(r, 10)]));
-// Naam met rankingplek erachter; onbekende spelers krijgen geen nummer
-const ranked = name => esc(name) + (rankOf.has(plain(name)) ? `&nbsp;<span class="wr">(${rankOf.get(plain(name))})</span>` : "");
+// Land per darter; de vlaggen staan in de map flags/ (bron: flag-icons, MIT-licentie)
+const COUNTRIES = [
+  ["gb-eng", "Engeland", "Luke Littler;Luke Humphries;Ross Smith;James Wade;Nathan Aspinall;Stephen Bunting;Ryan Searle;Chris Dobey;Luke Woodhouse;Rob Cross;Ryan Joyce;Andrew Gilding;Dave Chisnall;Joe Cullen;Michael Smith;Justin Hood;Callan Rydz;Ricky Evans;James Hurrell;Scott Williams;Bradley Brooks;Connor Scutt;Ian White;Ritchie Edhouse;Cam Crabtree;Martin Lukeman;Ryan Meikle;Tom Sykes;Beau Greaves;Tom Bissell;Adam Lipscombe;Charlie Manby;Darryl Pilgrim;Tommy Morris;Joe Hunt;Henry Coates;Thomas Lovely;Owen Bates;Tavis Dudeney;Adam Paxton;Stephen Burton;Mervyn King;Adam Warner;Tyler Thorpe;Tommy Lishman;Scott Waites;Carl Sneyd;Jack Tweddell;Nathan Potter;Harry Ward;Samuel Price;Jack Aldridge;Daniel Ayres;Archie Self;Patrik Williams;Lisa Ashton;Ted Evetts;Aden Kirk;Adam Hunt;Dom Taylor;Fallon Sherrock;Gemma Hayter;Matthew Dennant;Carl Wilson"],
+  ["gb-sct", "Schotland", "Gary Anderson;Cameron Menzies;Peter Wright;Alan Soutar;Andy Boulton;Greg Ritchie;David Sharp;Darren Beveridge"],
+  ["gb-wls", "Wales", "Gerwyn Price;Jonny Clayton;Rob Owen;Nick Kenny;Derek Coulson;Rhys Griffin;Callum Goffin;David Davies"],
+  ["gb-nir", "Noord-Ierland", "Josh Rock;Daryl Gurney;Brendan Dolan"],
+  ["ie", "Ierland", "William O'Connor;Mickey Mansell;Keane Barry;Shane McGuirk;Niall Culleton;Steve Lennon;Stephen Rosney"],
+  ["nl", "Nederland", "Gian van Veen;Michael van Gerwen;Wessel Nijman;Danny Noppert;Jermaine Wattimena;Kevin Doets;Dirk van Duijvenbode;Niels Zonneveld;Raymond van Barneveld;Richard Veenstra;Maik Kuivenhoven;Wesley Plaisier;Jurjen van der Velde;Christian Kist;Jimmy van Schie;Marvin van Velzen;Alexander Merkx;Jeffrey de Zwaan;Chris Landman;Martijn Dragt;Dennie Olde Kalter;Jeffrey Sparidaans;Sietse Lap;Heine Uuldriks;Gilbert van der Meijden;Jamai van den Herik;Noa-Lynn van Leuven"],
+  ["be", "België", "Mike De Decker;Kim Huybrechts;Dimitri Van den Bergh;Mario Vandenbogaerde;Stefaan Henderyck;Andy Baetens"],
+  ["de", "Duitsland", "Martin Schindler;Niko Springer;Ricardo Pietreczko;Gabriel Clemens;Lukas Wenig;Max Hopp;Dominik Grüllich;Leon Weber;Kai Gotthardt;Arno Merk;Maximilian Czerwinski;Daniel Klose;Yorick Hofkens;Pascal Rupprecht;Jan Schmidt;Marvin Kraft;Paul Krohne;Michael Unterbuchner;Dragutin Horvat;Marcel Hausotter;Finn Behrens"],
+  ["at", "Oostenrijk", "Mensur Suljovic;Rusty-Jake Rodriguez"],
+  ["ch", "Zwitserland", "Stefan Bellmont"],
+  ["pl", "Polen", "Krzysztof Ratajski;Sebastian Bialecki;Tytus Kanik;Krzysztof Kciuk;Filip Bereza"],
+  ["cz", "Tsjechië", "Karel Sedlacek;Adam Gawlas"],
+  ["hu", "Hongarije", "Patrik Kovacs;Nandor Major;Gyorgy Jehirszki;Laszlo Kadar;András Borbély"],
+  ["si", "Slovenië", "Benjamin Pratnemer"],
+  ["hr", "Kroatië", "Boris Krcmar;Pero Ljubic"],
+  ["se", "Zweden", "Jeffrey de Graaf;Oskar Lukasiak;Viktor Tingstrom;Anton Ostlund;Johan Engstrom;Andreas Harrysson;Daniel Larsson;Vicky Pruim"],
+  ["no", "Noorwegen", "Cor Dekker"],
+  ["fi", "Finland", "Jonas Masalin;Jani Haavisto;Teemu Harju"],
+  ["lv", "Letland", "Madars Razma;Valters Melderis"],
+  ["lt", "Litouwen", "Darius Labanauskas"],
+  ["fr", "Frankrijk", "Thibault Tricole"],
+  ["es", "Spanje", "Cristo Reyes"],
+  ["pt", "Portugal", "José de Sousa"],
+  ["us", "Verenigde Staten", "Adam Sevada;Alex Spellman;Leonard Gates;Stowe Buntz;Fred Krueger"],
+  ["ca", "Canada", "Jim Long;David Cameron;Matt Campbell;Brayden Hall"],
+  ["ar", "Argentinië", "Jesús Salate"],
+  ["au", "Australië", "Damon Heta;Adam Leek;Raymond Smith;Joe Comito;Simon Whitlock;Tim Pusey;Brody Klinge;Mal Cumming;Mal Cuming"],
+  ["nz", "Nieuw-Zeeland", "Haupai Puha;Jonny Tata;Ben Robb"],
+  ["jp", "Japan", "Mitsuhiko Tatsunami;Motomu Sakai;Ryusei Azemoto;Ryuta Arihara;Haruki Muramatsu"],
+  ["cn", "China", "Xiaochen Zong"],
+  ["hk", "Hongkong", "Man Lok Leung;Lok Yin Lee"],
+  ["mo", "Macau", "Kam Weng Cheng"],
+  ["ph", "Filipijnen", "Alexis Toylo;Lourence Ilagan;Paolo Nebrida;Christian Perez"],
+  ["sg", "Singapore", "Paul Lim"],
+  ["in", "India", "Nitin Kumar"],
+  ["ke", "Kenia", "David Munyua"],
+];
+const countryOf = new Map(COUNTRIES.flatMap(([code, label, names]) => names.split(";").map(name => [plain(name), { code, label }])));
+// Naam met vlag ervoor en rankingplek erachter; onbekende spelers krijgen geen vlag of nummer
+const ranked = name => {
+  const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
+  let html = esc(name);
+  if (land) { // vlag en eerste naamdeel blijven samen op één regel
+    const [first, ...rest] = name.split(" ");
+    html = `<span class="nowrap"><img class="flag" src="flags/${land.code}.svg" alt="${land.label}" title="${land.label}" width="20" height="15" onerror="this.remove()">${esc(first)}</span>${rest.length ? " " + esc(rest.join(" ")) : ""}`;
+  }
+  return html + (rank ? `&nbsp;<span class="wr">(${rank})</span>` : "");
+};
 
 // ---------- Demodata: programma en uitslagen PDC WK 2026 (bron: Wikipedia), alleen demomodus ----------
 // [datum, aanvang in UTC, ronde, "speler 1,setstand,speler 2; ..."]. De walkover Clayton - Taylor is weggelaten.
