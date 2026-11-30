@@ -372,7 +372,8 @@ const COUNTRIES = [
   ["za", "Zuid-Afrika", "Rudie van Staden"],
 ];
 const countryOf = new Map(COUNTRIES.flatMap(([code, label, names]) => names.split(";").map(name => [plain(name), { code, label }])));
-// Naam met vlag ervoor en rankingplek erachter; onbekende spelers krijgen geen vlag of nummer
+const SEEDS = 32; // alleen de geplaatste spelers krijgen een nummer achter hun naam
+// Naam met vlag ervoor en plaatsingsnummer erachter; onbekende spelers krijgen geen vlag
 const ranked = name => {
   const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
   let html = esc(name);
@@ -380,7 +381,7 @@ const ranked = name => {
     const [first, ...rest] = name.split(" ");
     html = `<span class="nowrap"><img class="flag" src="flags/${land.code}.svg" alt="${land.label}" title="${land.label}" width="20" height="15" onerror="this.remove()">${esc(first)}</span>${rest.length ? " " + esc(rest.join(" ")) : ""}`;
   }
-  return html + (rank ? `&nbsp;<span class="wr">(${rank})</span>` : "");
+  return html + (rank <= SEEDS ? `&nbsp;<span class="wr">(${rank})</span>` : "");
 };
 
 // ---------- Demodata: programma en uitslagen PDC WK 2026 (bron: Wikipedia), alleen demomodus ----------
