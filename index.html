@@ -74,6 +74,17 @@
   .dot { position:absolute; top:-6px; right:-3px; min-width:19px; height:19px; padding:0 5px; border-radius:99px; border:2px solid var(--bg); background:#d9731a; color:#fff; font-size:.68rem; font-style:normal; font-weight:700; line-height:15px; }
   .dot.full { background:#2f9461; }
   #admin .dot { display:none; }
+  /* Wie koos wie: karakters achter de speler die zij als winnaar kozen */
+  .line { display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; min-height:32px; }
+  .line b { flex:1 1 0; min-width:min-content; }
+  .picks { display:flex; flex:none; margin-left:auto; padding:2px; }
+  .picks .mini { width:28px; height:28px; border:2px solid #fff; box-shadow:0 1px 4px rgba(23,57,95,.2); }
+  .picks .mini + .mini { margin-left:-8px; }
+  .picks .hit-exact { box-shadow:0 0 0 2px #7048e8; border-color:#fff; z-index:1; }
+  .picks .hit-winner { box-shadow:0 0 0 2px #2f9461; z-index:1; }
+  .picks .miss { filter:grayscale(1); opacity:.4; }
+  .picks .hit-exact + .mini, .picks .hit-winner + .mini { margin-left:-4px; }
+  @media (max-width:360px) { .picks .mini { width:23px; height:23px; } .picks .mini + .mini { margin-left:-9px; } }
   .pts-none { background:#cf4f4a; } .pts-winner { background:#2f9461; } .pts-exact { background:#7048e8; }
   .good { color:var(--teal); } .wrong { color:var(--coral); } .pick { color:var(--blue); } .muted { color:var(--muted); }
   .details { margin:0 0 16px; font-size:.9rem; }
@@ -463,9 +474,22 @@ function matchRow([id, m]) {
   const value = done ? `${m.s1}-${m.s2}` : tip || (open ? "Kies" : "–");
   const tone = done ? "badge " + (pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none") : open ? "badge " + (mine ? "filled" : "empty") : "muted";
   const foot = done ? `${pts ? "+" : ""}${pts} pt` : open ? (mine ? "✓ ingevuld" : "nog open") : hasStarted(m) ? "Bezig" : "Gesloten";
-  // zolang er geen uitslag is: de door jou gekozen winnaar markeren
-  const player = (name, picked) => !mine || done ? `<b>${ranked(name)}</b>`
-    : `<b class="${picked ? "chosen" : "other"}">${ranked(name)}${picked ? `<i class="tick" aria-label="jouw winnaar">✓</i>` : ""}</b>`;
+  // zolang je nog kunt invullen: de door jou gekozen winnaar markeren
+  // na de deadline: bij elke speler de karakters die hem als winnaar kozen
+  const choosers = first => {
+    const list = PLAYERS.map(name => ({ name, p: predictionFor(id, name) })).filter(({ p }) => p && (p.s1 > p.s2) === first);
+    if (!list.length) return "";
+    return `<span class="picks" role="img" aria-label="Gekozen door ${list.map(c => esc(c.name)).join(", ")}">` + list.map(({ name, p }) => {
+      const n = score(m, p);
+      return avatar(name, "mini " + (!done ? "" : n === POINTS.exact ? "hit-exact" : n ? "hit-winner" : "miss"));
+    }).join("") + `</span>`;
+  };
+  const player = (name, first) => {
+    if (!open) return `<span class="line"><b>${ranked(name)}</b>${choosers(first)}</span>`;
+    if (!mine) return `<b>${ranked(name)}</b>`;
+    const picked = (mine.s1 > mine.s2) === first;
+    return `<b class="${picked ? "chosen" : "other"}">${ranked(name)}${picked ? `<i class="tick" aria-label="jouw winnaar">✓</i>` : ""}</b>`;
+  };
   let details = "";
   if (expanded && open) {
     const o = options(round.sets);
@@ -481,7 +505,7 @@ function matchRow([id, m]) {
   }
   return `<article class="match ${id === savedId ? "saved" : ""}">
     <button type="button" class="item" data-open="${esc(id)}" aria-expanded="${expanded}">
-      <span>${player(m.p1, mine?.s1 > mine?.s2)}${player(m.p2, mine?.s2 > mine?.s1)}<small>${sub}</small></span>
+      <span>${player(m.p1, true)}${player(m.p2, false)}<small>${sub}</small></span>
       <span class="side ${tone}"><b>${value}</b><small>${foot}</small></span>
     </button>
     ${details ? `<div class="details">${details}</div>` : ""}</article>`;
