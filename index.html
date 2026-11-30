@@ -212,7 +212,7 @@
       <p id="kickoff"></p>
       <form id="loginForm">
         <fieldset id="players"><legend>Wie stapt het podium op?</legend></fieldset>
-        <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" placeholder="••••••" aria-label="Pincode (6 cijfers)">
+        <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="••••" aria-label="Pincode (4 cijfers)">
         <button type="button" id="loginBtn">Game on</button>
         <div id="loginError" role="alert"></div>
       </form>
@@ -251,8 +251,9 @@
 // ====== INSTELLINGEN ======
 const PLAYERS = ["Joeri", "Rick", "Rianne", "Tessa"];
 const ADMIN = "Joeri";
-const LOGIN_DOMAIN = "dartspool.example"; // Firebase-account per speler: naam@dartspool.example, wachtwoord = pincode
-const DEMO_PINS = { Joeri: "111111", Rick: "222222", Rianne: "333333", Tessa: "444444" }; // alleen demomodus
+const LOGIN_DOMAIN = "dartspool.example"; // Firebase-account per speler: naam@dartspool.example, wachtwoord = pincode + PASSWORD_SUFFIX
+const PASSWORD_SUFFIX = "00"; // Firebase eist minimaal 6 tekens: pincode 1234 heeft in Firebase het wachtwoord 123400
+const DEMO_PINS = { Joeri: "1111", Rick: "2222", Rianne: "3333", Tessa: "4444" }; // alleen demomodus
 const POINTS = { winner: 5, exact: 8 };   // exact = 8 punten totaal, alleen winnaar = 5
 const LOCK_MINUTES = 15; // voorspellen sluit zoveel minuten vóór de sessie (ook aanpassen in firestore.rules)
 const TOURNAMENT_START = "2026-12-11T20:00:00+01:00";
@@ -406,7 +407,7 @@ async function createStore() {
     setUser(name);
   });
   return {
-    login: (name, pin) => authLib.signInWithEmailAndPassword(auth, email(name), pin),
+    login: (name, pin) => authLib.signInWithEmailAndPassword(auth, email(name), pin + PASSWORD_SUFFIX),
     logout: () => authLib.signOut(auth),
     save: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data),
     remove: (col, id) => fs.deleteDoc(fs.doc(db, col, id))
