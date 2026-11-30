@@ -111,6 +111,7 @@
   .champs .pill { flex:none; margin-left:auto; }
   .champs .out .choice { text-decoration:line-through; color:var(--muted); }
   .pill.gold, .pts-champ { background:#e09a14; color:#fff; }
+  #drawBtn { width:100%; margin-bottom:14px; padding:14px; font-weight:700; }
   .pts-none { background:#cf4f4a; } .pts-winner { background:#2f9461; } .pts-exact { background:#7048e8; }
   .good { color:var(--teal); } .wrong { color:var(--coral); } .pick { color:var(--blue); } .muted { color:var(--muted); }
   .details { margin:0 0 16px; font-size:.9rem; }
@@ -260,11 +261,12 @@
   </section>
   <section id="standings" hidden></section>
   <section id="admin" hidden>
+    <button type="button" id="drawBtn">Loting 1e ronde inladen (64 wedstrijden)</button>
     <div class="card">
       <form id="addForm">
         <label for="round">Ronde</label>
         <select id="round"></select>
-        <label for="lines">Eén wedstrijd per regel (Nederlandse tijd)</label>
+        <label for="lines">Eén wedstrijd per regel (Nederlandse tijd). Bestaat de wedstrijd al, dan wordt alleen de tijd aangepast.</label>
         <textarea id="lines" placeholder="2026-12-11 20:00 | Speler A - Speler B"></textarea>
         <button type="button" id="addBtn">Wedstrijden toevoegen</button>
       </form>
@@ -320,25 +322,28 @@ let nextChange = Infinity;
 
 function showBanner(text) { $("banner").textContent = text; $("banner").hidden = false; }
 
-// ---------- PDC-wereldranglijst, stand na de Grand Slam of Darts, november 2026 (bron: dartsnews.com) ----------
+// PDC Order of Merit van 29 november 2026, na de Players Championship Finals (bron: dartsrankings.com)
 // Vanaf plek 176 alleen de spelers uit de demodata. Bijwerken: pas deze regel aan.
-const RANKING = "1 Luke Littler;2 Gian van Veen;3 Gerwyn Price;4 Luke Humphries;5 Jonny Clayton;6 Ross Smith;7 James Wade;8 Michael van Gerwen;9 Nathan Aspinall;10 Wessel Nijman;10 Stephen Bunting;12 Josh Rock;13 Ryan Searle;14 Danny Noppert;15 Chris Dobey;16 Gary Anderson;17 Luke Woodhouse;18 Jermaine Wattimena;19 Krzysztof Ratajski;20 Martin Schindler;21 Kevin Doets;22 Damon Heta;23 Dirk van Duijvenbode;24 Rob Cross;25 Cameron Menzies;26 Ryan Joyce;27 Andrew Gilding;28 Niels Zonneveld;29 William O'Connor;30 Niko Springer;31 Daryl Gurney;32 Dave Chisnall;33 Joe Cullen;34 Ricardo Pietreczko;35 Mike De Decker;36 Peter Wright;37 Michael Smith;38 Karel Sedlacek;38 Justin Hood;40 Callan Rydz;41 Jeffrey de Graaf;42 Sebastian Bialecki;43 Gabriel Clemens;43 Ricky Evans;45 James Hurrell;46 Kim Huybrechts;47 Brendan Dolan;48 Madars Razma;49 Raymond van Barneveld;50 Scott Williams;51 Bradley Brooks;52 Mensur Suljovic;53 Mickey Mansell;54 Keane Barry;55 Connor Scutt;56 Alan Soutar;57 Richard Veenstra;57 Ian White;59 Ritchie Edhouse;60 Rob Owen;61 Dimitri Van den Bergh;62 Lukas Wenig;63 Cristo Reyes;64 Max Hopp;65 Nick Kenny;66 Cam Crabtree;67 Maik Kuivenhoven;68 Martin Lukeman;69 Ryan Meikle;70 Mario Vandenbogaerde;71 Wesley Plaisier;72 Tom Sykes;73 Thibault Tricole;74 Beau Greaves;75 Tom Bissell;76 Adam Lipscombe;77 Charlie Manby;78 Darryl Pilgrim;79 Tommy Morris;80 Cor Dekker;81 Dominik Grüllich;82 Christian Kist;83 Andy Boulton;84 Jim Long;85 Joe Hunt;86 Henry Coates;86 Oskar Lukasiak;88 Darius Labanauskas;88 Jimmy van Schie;90 Thomas Lovely;91 Leon Weber;92 Viktor Tingstrom;93 Shane McGuirk;94 Marvin van Velzen;95 Alexander Merkx;96 Owen Bates;97 Tavis Dudeney;98 Adam Gawlas;99 Jurjen van der Velde;100 Greg Ritchie;101 Jeffrey de Zwaan;102 Kai Gotthardt;103 Adam Paxton;104 David Sharp;105 Stephen Burton;106 Chris Landman;107 Mervyn King;108 Benjamin Pratnemer;109 Martijn Dragt;110 Dennie Olde Kalter;110 Adam Warner;112 Tyler Thorpe;112 Jeffrey Sparidaans;114 Tommy Lishman;115 Sietse Lap;116 Derek Coulson;116 Niall Culleton;118 Rusty-Jake Rodriguez;118 Stefan Bellmont;118 Adam Leek;118 Scott Waites;122 Steve Lennon;123 Carl Sneyd;123 Jack Tweddell;125 Arno Merk;126 Maximilian Czerwinski;127 Stephen Rosney;128 Rhys Griffin;129 Stefaan Henderyck;130 Nathan Potter;131 Anton Ostlund;132 Harry Ward;133 Tytus Kanik;134 Samuel Price;135 Daniel Klose;136 Jack Aldridge;137 Daniel Ayres;138 Paolo Nebrida;138 Yorick Hofkens;140 Lewis Pride;140 Pascal Rupprecht;142 Jan Schmidt;143 Marvin Kraft;143 Andy Baetens;145 Paul Krohne;146 Boris Krcmar;147 Jonas Masalin;147 Michael Unterbuchner;149 Patrik Kovacs;150 Pero Ljubic;151 Archie Self;151 Christopher Wickenden;153 Johan Engstrom;154 Patrik Williams;154 Nandor Major;154 Dragutin Horvat;154 Marcel Hausotter;158 Adam Sevada;158 Lisa Ashton;158 Raymond Smith;161 Oliver Mitchell;162 Krzysztof Kciuk;162 Gyorgy Jehirszki;162 Jani Haavisto;162 Finn Behrens;162 Callum Goffin;167 Ted Evetts;167 Aden Kirk;167 Filip Bereza;167 Scott Campbell;171 Heine Uuldriks;171 Laszlo Kadar;171 Valters Melderis;174 Gilbert van der Meijden;174 Graham Hall;176 Teemu Harju;176 Andreas Harrysson;219 Jamai van den Herik;228 Jesús Salate";
+const RANKING = "1 Luke Littler;2 Gian van Veen;3 Gerwyn Price;4 Luke Humphries;5 Jonny Clayton;6 Michael van Gerwen;7 Ross Smith;8 James Wade;9 Nathan Aspinall;10 Stephen Bunting;11 Wessel Nijman;12 Martin Schindler;13 Josh Rock;14 Ryan Searle;15 Danny Noppert;16 Chris Dobey;17 Kevin Doets;18 Gary Anderson;19 Luke Woodhouse;20 Jermaine Wattimena;21 Krzysztof Ratajski;22 Damon Heta;23 Dirk van Duijvenbode;24 Rob Cross;25 Cameron Menzies;26 Niels Zonneveld;27 Ryan Joyce;28 Andrew Gilding;29 William O'Connor;30 Niko Springer;31 Daryl Gurney;32 Joe Cullen;33 Dave Chisnall;34 Ricardo Pietreczko;35 Mike De Decker;36 Peter Wright;37 Michael Smith;38 Karel Sedlacek;38 Justin Hood;40 Jeffrey de Graaf;41 Sebastian Bialecki;42 Callan Rydz;43 Gabriel Clemens;44 Kim Huybrechts;45 James Hurrell;46 Ricky Evans;47 Brendan Dolan;48 Mickey Mansell;49 Madars Razma;50 Raymond van Barneveld;51 Scott Williams;52 Bradley Brooks;53 Mensur Suljovic;54 Keane Barry;55 Connor Scutt;56 Alan Soutar;57 Richard Veenstra;58 Ritchie Edhouse;59 Ian White;60 Rob Owen;61 Maik Kuivenhoven;62 Cristo Reyes;63 Max Hopp;63 Dimitri Van den Bergh;65 Lukas Wenig;66 Nick Kenny;67 Cam Crabtree;68 Martin Lukeman;69 Tommy Morris;70 Ryan Meikle;71 Mario Vandenbogaerde;72 Wesley Plaisier;73 Beau Greaves;74 Tom Sykes;75 Thibault Tricole;76 Tom Bissell;77 Adam Lipscombe;78 Charlie Manby;79 Darryl Pilgrim;80 Cor Dekker;81 Christian Kist;82 Dominik Grüllich;83 Andy Boulton;84 Joe Hunt;85 Henry Coates;86 Jim Long;87 Darius Labanauskas;88 Oskar Lukasiak;89 Jimmy van Schie;90 Thomas Lovely;91 Alexander Merkx;92 Leon Weber;93 Viktor Tingstrom;94 Shane McGuirk;95 Marvin van Velzen;96 Owen Bates;97 Tavis Dudeney;98 Adam Gawlas;99 Jurjen van der Velde;100 Greg Ritchie;101 Jeffrey de Zwaan;102 Kai Gotthardt;103 Adam Paxton;104 David Sharp;105 Stephen Burton;106 Chris Landman;107 Mervyn King;108 Benjamin Pratnemer;109 Martijn Dragt;110 Dennie Olde Kalter;110 Adam Warner;112 Tyler Thorpe;112 Jeffrey Sparidaans;114 Tommy Lishman;115 Sietse Lap;116 Derek Coulson;116 Niall Culleton;118 Rusty-Jake Rodriguez;118 Stefan Bellmont;118 Adam Leek;118 Scott Waites;122 Steve Lennon;123 Carl Sneyd;123 Jack Tweddell;125 Arno Merk;126 Maximilian Czerwinski;127 Stephen Rosney;128 Rhys Griffin;129 Stefaan Henderyck;130 Nathan Potter;131 Anton Östlund;132 Harry Ward;133 Tytus Kanik;134 Samuel Price;135 Daniel Klose;136 Jack Aldridge;137 Daniel Ayres;138 Paolo Nebrida;138 Yorick Hofkens;140 Lewis Pride;140 Pascal Rupprecht;142 Jan Schmidt;143 Marvin Kraft;143 Andy Baetens;145 Paul Krohne;146 Boris Krcmar;147 Jonas Masalin;147 Michael Unterbuchner;149 Patrik Kovacs;150 Pero Ljubic;151 Archie Self;151 Christopher Wickenden;153 Johan Engstrom;154 Patrik Williams;154 Nandor Major;154 Dragutin Horvat;154 Marcel Hausotter;158 Adam Sevada;158 Lisa Ashton;158 Raymond Smith;161 Oliver Mitchell;162 Krzysztof Kciuk;162 Gyorgy Jehirszki;162 Jani Haavisto;162 Finn Behrens;162 Callum Goffin;167 Ted Evetts;167 Aden Kirk;167 Filip Bereza;167 Scott Campbell;171 Heine Uuldriks;171 Laszlo Kadar;171 Valters Melderis;174 Gilbert van der Meijden;174 Graham Hall;176 András Borbély;176 Andreas Harrysson;176 Teemu Harju;219 Jamai van den Herik;228 Jesús Salate";
 const plain = name => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/’/g, "'").toLowerCase().trim();
 const rankOf = new Map(RANKING.split(";").map(r => [plain(r.slice(r.indexOf(" ") + 1)), parseInt(r, 10)]));
+// Loting 1e ronde WK 2027 (30 november 2026), in de volgorde van het speelschema. Dagen en tijden volgen nog.
+const DRAW_R1 = "Luke Littler|Christian Kist;Maik Kuivenhoven|Adam Sevada;Joe Cullen|Tommy Morris;Scott Williams|Jeffrey de Zwaan;Chris Dobey|Cor Dekker;Ian White|Kam Weng Cheng;Kevin Doets|Dawid Herberg;Connor Scutt|Carl Wilson;James Wade|Beau Greaves;Gabriel Clemens|Mal Cuming;Cameron Menzies|Jack Drayton;Jeffrey de Graaf|David Fidler;Nathan Aspinall|Jimmy van Schie;Callan Rydz|Kaya Baysal;Rob Cross|Derek Coulson;Ricardo Pietreczko|Daniel Klose;Luke Humphries|Owen Bates;Bradley Brooks|Paul Krohne;William O'Connor|Lihao Wen;Ritchie Edhouse|Darius Labanauskas;Josh Rock|Adam Gawlas;James Hurrell|Charlie Manby;Jermaine Wattimena|Jesús Salate;Ricky Evans|Darryl Pilgrim;Jonny Clayton|Joe Hunt;Cristo Reyes|Archie Self;Andrew Gilding|Lok Yin Lee;Kim Huybrechts|Haruki Muramatsu;Martin Schindler|Mario Vandenbogaerde;Karel Sedlacek|David Munyua;Krzysztof Ratajski|Jim Long;Sebastian Bialecki|Christian Perez;Gian van Veen|Fred Krueger;Peter Wright|Henry Coates;Daryl Gurney|András Borbély;Mensur Suljovic|Stef Kosters;Danny Noppert|Brayden Hall;Justin Hood|Daniel Larsson;Gary Anderson|Jurjen van der Velde;Michael Smith|Brody Klinge;Ross Smith|Rusty-Jake Rodriguez;Rob Owen|David Cameron;Niels Zonneveld|Gary Mawson;Madars Razma|Paolo Nebrida;Stephen Bunting|Motomu Sakai;Lukas Wenig|Vicky Pruim;Dirk van Duijvenbode|Rudie van Staden;Raymond van Barneveld|Gemma Hayter;Gerwyn Price|Raymond Smith;Alan Soutar|Alexander Merkx;Niko Springer|Tom Bissell;Brendan Dolan|Ryuta Arihara;Ryan Searle|Tom Sykes;Mickey Mansell|Cam Crabtree;Luke Woodhouse|Ben Robb;Richard Veenstra|Man Lok Leung;Michael van Gerwen|José Marques;Keane Barry|Fallon Sherrock;Ryan Joyce|Leon Weber;Mike De Decker|Nitin Kumar;Wessel Nijman|Jamai van den Herik;Max Hopp|Greg Ritchie;Damon Heta|Anton Östlund;Dave Chisnall|Lisa Ashton";
+
 // Land per darter; de vlaggen staan in de map flags/ (bron: flag-icons, MIT-licentie)
 const COUNTRIES = [
-  ["gb-eng", "Engeland", "Luke Littler;Luke Humphries;Ross Smith;James Wade;Nathan Aspinall;Stephen Bunting;Ryan Searle;Chris Dobey;Luke Woodhouse;Rob Cross;Ryan Joyce;Andrew Gilding;Dave Chisnall;Joe Cullen;Michael Smith;Justin Hood;Callan Rydz;Ricky Evans;James Hurrell;Scott Williams;Bradley Brooks;Connor Scutt;Ian White;Ritchie Edhouse;Cam Crabtree;Martin Lukeman;Ryan Meikle;Tom Sykes;Beau Greaves;Tom Bissell;Adam Lipscombe;Charlie Manby;Darryl Pilgrim;Tommy Morris;Joe Hunt;Henry Coates;Thomas Lovely;Owen Bates;Tavis Dudeney;Adam Paxton;Stephen Burton;Mervyn King;Adam Warner;Tyler Thorpe;Tommy Lishman;Scott Waites;Carl Sneyd;Jack Tweddell;Nathan Potter;Harry Ward;Samuel Price;Jack Aldridge;Daniel Ayres;Archie Self;Patrik Williams;Lisa Ashton;Ted Evetts;Aden Kirk;Adam Hunt;Dom Taylor;Fallon Sherrock;Gemma Hayter;Matthew Dennant;Carl Wilson"],
+  ["gb-eng", "Engeland", "Luke Littler;Luke Humphries;Ross Smith;James Wade;Nathan Aspinall;Stephen Bunting;Ryan Searle;Chris Dobey;Luke Woodhouse;Rob Cross;Ryan Joyce;Andrew Gilding;Dave Chisnall;Joe Cullen;Michael Smith;Justin Hood;Callan Rydz;Ricky Evans;James Hurrell;Scott Williams;Bradley Brooks;Connor Scutt;Ian White;Ritchie Edhouse;Cam Crabtree;Martin Lukeman;Ryan Meikle;Tom Sykes;Beau Greaves;Tom Bissell;Adam Lipscombe;Charlie Manby;Darryl Pilgrim;Tommy Morris;Joe Hunt;Henry Coates;Thomas Lovely;Owen Bates;Tavis Dudeney;Adam Paxton;Stephen Burton;Mervyn King;Adam Warner;Tyler Thorpe;Tommy Lishman;Scott Waites;Carl Sneyd;Jack Tweddell;Nathan Potter;Harry Ward;Samuel Price;Jack Aldridge;Daniel Ayres;Archie Self;Patrik Williams;Lisa Ashton;Ted Evetts;Aden Kirk;Adam Hunt;Dom Taylor;Fallon Sherrock;Gemma Hayter;Matthew Dennant;Carl Wilson;Jack Drayton"],
   ["gb-sct", "Schotland", "Gary Anderson;Cameron Menzies;Peter Wright;Alan Soutar;Andy Boulton;Greg Ritchie;David Sharp;Darren Beveridge"],
   ["gb-wls", "Wales", "Gerwyn Price;Jonny Clayton;Rob Owen;Nick Kenny;Derek Coulson;Rhys Griffin;Callum Goffin;David Davies"],
   ["gb-nir", "Noord-Ierland", "Josh Rock;Daryl Gurney;Brendan Dolan"],
   ["ie", "Ierland", "William O'Connor;Mickey Mansell;Keane Barry;Shane McGuirk;Niall Culleton;Steve Lennon;Stephen Rosney"],
-  ["nl", "Nederland", "Gian van Veen;Michael van Gerwen;Wessel Nijman;Danny Noppert;Jermaine Wattimena;Kevin Doets;Dirk van Duijvenbode;Niels Zonneveld;Raymond van Barneveld;Richard Veenstra;Maik Kuivenhoven;Wesley Plaisier;Jurjen van der Velde;Christian Kist;Jimmy van Schie;Marvin van Velzen;Alexander Merkx;Jeffrey de Zwaan;Chris Landman;Martijn Dragt;Dennie Olde Kalter;Jeffrey Sparidaans;Sietse Lap;Heine Uuldriks;Gilbert van der Meijden;Jamai van den Herik;Noa-Lynn van Leuven"],
+  ["nl", "Nederland", "Gian van Veen;Michael van Gerwen;Wessel Nijman;Danny Noppert;Jermaine Wattimena;Kevin Doets;Dirk van Duijvenbode;Niels Zonneveld;Raymond van Barneveld;Richard Veenstra;Maik Kuivenhoven;Wesley Plaisier;Jurjen van der Velde;Christian Kist;Jimmy van Schie;Marvin van Velzen;Alexander Merkx;Jeffrey de Zwaan;Chris Landman;Martijn Dragt;Dennie Olde Kalter;Jeffrey Sparidaans;Sietse Lap;Heine Uuldriks;Gilbert van der Meijden;Jamai van den Herik;Noa-Lynn van Leuven;Stef Kosters"],
   ["be", "België", "Mike De Decker;Kim Huybrechts;Dimitri Van den Bergh;Mario Vandenbogaerde;Stefaan Henderyck;Andy Baetens"],
   ["de", "Duitsland", "Martin Schindler;Niko Springer;Ricardo Pietreczko;Gabriel Clemens;Lukas Wenig;Max Hopp;Dominik Grüllich;Leon Weber;Kai Gotthardt;Arno Merk;Maximilian Czerwinski;Daniel Klose;Yorick Hofkens;Pascal Rupprecht;Jan Schmidt;Marvin Kraft;Paul Krohne;Michael Unterbuchner;Dragutin Horvat;Marcel Hausotter;Finn Behrens"],
   ["at", "Oostenrijk", "Mensur Suljovic;Rusty-Jake Rodriguez"],
   ["ch", "Zwitserland", "Stefan Bellmont"],
-  ["pl", "Polen", "Krzysztof Ratajski;Sebastian Bialecki;Tytus Kanik;Krzysztof Kciuk;Filip Bereza"],
-  ["cz", "Tsjechië", "Karel Sedlacek;Adam Gawlas"],
+  ["pl", "Polen", "Krzysztof Ratajski;Sebastian Bialecki;Tytus Kanik;Krzysztof Kciuk;Filip Bereza;Dawid Herberg"],
+  ["cz", "Tsjechië", "Karel Sedlacek;Adam Gawlas;David Fidler"],
   ["hu", "Hongarije", "Patrik Kovacs;Nandor Major;Gyorgy Jehirszki;Laszlo Kadar;András Borbély"],
   ["si", "Slovenië", "Benjamin Pratnemer"],
   ["hr", "Kroatië", "Boris Krcmar;Pero Ljubic"],
@@ -349,20 +354,22 @@ const COUNTRIES = [
   ["lt", "Litouwen", "Darius Labanauskas"],
   ["fr", "Frankrijk", "Thibault Tricole"],
   ["es", "Spanje", "Cristo Reyes"],
-  ["pt", "Portugal", "José de Sousa"],
-  ["us", "Verenigde Staten", "Adam Sevada;Alex Spellman;Leonard Gates;Stowe Buntz;Fred Krueger"],
+  ["pt", "Portugal", "José de Sousa;José Marques"],
+  ["us", "Verenigde Staten", "Adam Sevada;Alex Spellman;Leonard Gates;Stowe Buntz;Fred Krueger;Gary Mawson"],
   ["ca", "Canada", "Jim Long;David Cameron;Matt Campbell;Brayden Hall"],
   ["ar", "Argentinië", "Jesús Salate"],
   ["au", "Australië", "Damon Heta;Adam Leek;Raymond Smith;Joe Comito;Simon Whitlock;Tim Pusey;Brody Klinge;Mal Cumming;Mal Cuming"],
   ["nz", "Nieuw-Zeeland", "Haupai Puha;Jonny Tata;Ben Robb"],
   ["jp", "Japan", "Mitsuhiko Tatsunami;Motomu Sakai;Ryusei Azemoto;Ryuta Arihara;Haruki Muramatsu"],
-  ["cn", "China", "Xiaochen Zong"],
+  ["cn", "China", "Xiaochen Zong;Lihao Wen"],
   ["hk", "Hongkong", "Man Lok Leung;Lok Yin Lee"],
   ["mo", "Macau", "Kam Weng Cheng"],
   ["ph", "Filipijnen", "Alexis Toylo;Lourence Ilagan;Paolo Nebrida;Christian Perez"],
   ["sg", "Singapore", "Paul Lim"],
   ["in", "India", "Nitin Kumar"],
   ["ke", "Kenia", "David Munyua"],
+  ["tr", "Turkije", "Kaya Baysal"],
+  ["za", "Zuid-Afrika", "Rudie van Staden"],
 ];
 const countryOf = new Map(COUNTRIES.flatMap(([code, label, names]) => names.split(";").map(name => [plain(name), { code, label }])));
 // Naam met vlag ervoor en rankingplek erachter; onbekende spelers krijgen geen vlag of nummer
@@ -495,7 +502,7 @@ async function createStore() {
 }
 
 // ---------- Logica ----------
-const hasStarted = m => Date.now() >= new Date(m.start).getTime();
+const hasStarted = m => !m.tbd && Date.now() >= new Date(m.start).getTime();
 const deadlineOf = m => new Date(m.start).getTime() - LOCK_MINUTES * 60000;
 const isClosed = m => Date.now() >= deadlineOf(m);
 const hasResult = m => Number.isInteger(m.s1) && Number.isInteger(m.s2);
@@ -574,24 +581,33 @@ function championList(done) {
   return `<h2>Wereldkampioen</h2><p class="note">Juiste winnaar: ${esc(CHAMPION.favourite)} ${CHAMPION.favouritePoints} pt, iedere andere darter ${CHAMPION.otherPoints} pt.</p><ul class="champs">${rows}</ul>`;
 }
 
+// Zelfde ronde en dezelfde twee darters = dezelfde wedstrijd
+const findMatch = (list, round, p1, p2) => list.find(([, m]) => m.round === round && [plain(m.p1), plain(m.p2)].sort().join() === [plain(p1), plain(p2)].sort().join());
+const drawPairs = () => DRAW_R1.split(";").map(pair => pair.split("|"));
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+// Zonder bekende tijd geldt voorlopig de start van het toernooi als deadline
+const match = (round, date, p1, p2, tbd) => ({ round, start: date.toISOString(), startMs: date.getTime(), tbd, p1, p2, s1: null, s2: null });
+
 // ---------- Weergave ----------
 const dayOf = iso => new Date(iso).toLocaleDateString("sv-SE"); // lokale datum als jjjj-mm-dd
+const matchDay = m => m.tbd ? "later" : dayOf(m.start); // "later": dag en tijd zijn nog niet bekend
 
 function renderDays(all) {
-  const days = [...new Set(all.map(([, m]) => dayOf(m.start)))];
+  const days = [...new Set(all.map(([, m]) => matchDay(m)))].sort(); // "later" komt achteraan
   if (!days.includes(day)) {
     const today = dayOf(new Date());
     day = days.find(d => d >= today) || days.at(-1) || "";
   }
   const html = days.map((d, i) => {
-    const list = all.filter(([, m]) => dayOf(m.start) === d);
+    const list = all.filter(([, m]) => matchDay(m) === d);
     const done = list.every(([, m]) => hasResult(m));
     // teller op de tab: hoeveel jij nog moet invullen, of een vinkje als alles erin staat
     const open = list.filter(([, m]) => !isClosed(m) && !hasResult(m));
     const todo = open.filter(([id]) => !predictionFor(id, me)).length;
     const dot = !open.length ? "" : todo ? `<i class="dot" aria-label="nog ${todo} in te vullen">${todo}</i>` : `<i class="dot full" aria-label="alles ingevuld">✓</i>`;
-    const label = new Date(d + "T12:00").toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
-    return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}">${label}<small>Dag ${i + 1}${done ? " ✓" : ""}</small>${dot}</button>`;
+    const label = d === "later" ? "Datum volgt" : new Date(d + "T12:00").toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
+    const sub = d === "later" ? `${list.length} wedstrijden` : `Dag ${i + 1}${done ? " ✓" : ""}`;
+    return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}">${label}<small>${sub}</small>${dot}</button>`;
   }).join("");
   document.querySelectorAll(".days").forEach(bar => {
     const x = bar.scrollLeft;
@@ -604,6 +620,7 @@ function renderDays(all) {
 }
 const fmt = iso => new Date(iso).toLocaleString("nl-NL", { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
 
+const shortDate = t => new Date(t).toLocaleDateString("nl-NL", { day:"numeric", month:"short" });
 const timeOf = iso => new Date(iso).toLocaleTimeString("nl-NL", { hour:"2-digit", minute:"2-digit" });
 
 function matchRow([id, m]) {
@@ -662,14 +679,14 @@ const countdown = until => `<span data-until="${until}">${timeLeft(until - Date.
 
 // Kop per ronde, met per sessie (zelfde starttijd) de deadline
 function roundHead(m, previous) {
-  const newSession = previous?.start !== m.start;
+  const newSession = previous?.start !== m.start || previous?.tbd !== m.tbd;
   if (!newSession && previous.round === m.round) return "";
   const title = `<h2 class="roundhead">${ROUNDS[m.round].name}<small>eerst tot ${ROUNDS[m.round].sets} sets</small></h2>`;
   if (!newSession) return title;
   const until = deadlineOf(m);
   const pill = isClosed(m) ? `<span class="pill closed">Gesloten</span>`
     : `<span class="pill ${until - Date.now() < 3600000 ? "soon" : ""}">nog ${countdown(until)}</span>`;
-  return title + `<div class="lock"><span>Sessie ${timeOf(m.start)} · invullen tot ${timeOf(until)}</span>${pill}</div>`;
+  return title + `<div class="lock"><span>${m.tbd ? `Dag en tijd volgen · open tot ${shortDate(until)} ${timeOf(until)}` : `Sessie ${timeOf(m.start)} · invullen tot ${timeOf(until)}`}</span>${pill}</div>`;
 }
 
 // Kaart bovenaan: de eerstvolgende deadline en hoeveel jij daarvan hebt ingevuld
@@ -677,10 +694,10 @@ function nextDeadline(all) {
   const open = all.filter(([, m]) => !isClosed(m) && !hasResult(m));
   $("next").hidden = !open.length;
   if (!open.length) return;
-  const first = open[0][1], session = open.filter(([, m]) => m.start === first.start);
+  const first = open[0][1], session = open.filter(([, m]) => m.start === first.start && m.tbd === first.tbd);
   const filled = session.filter(([id]) => predictionFor(id, me)).length, until = deadlineOf(first);
   const date = new Date(until).toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
-  $("next").dataset.day = dayOf(first.start);
+  $("next").dataset.day = matchDay(first);
   $("next").innerHTML = `<small>Volgende deadline over</small><strong>${countdown(until)}</strong>
     <small>${date} om ${timeOf(until)} · jij: ${filled} van ${session.length} ingevuld</small>`;
 }
@@ -693,7 +710,7 @@ function dayHead(list) {
   const [tone, text] = todo ? ["", `${todo} te voorspellen`]
     : done.length ? [points ? "good" : "wrong", `${points ? "+" : ""}${points} pt`]
     : list.some(([, m]) => !isClosed(m)) ? ["good", "Alles ingevuld"] : ["closed", "Gesloten"];
-  const date = new Date(day + "T12:00").toLocaleDateString("nl-NL", { weekday:"long", day:"numeric", month:"long" });
+  const date = day === "later" ? "Dag en tijd volgen" : new Date(day + "T12:00").toLocaleDateString("nl-NL", { weekday:"long", day:"numeric", month:"long" });
   return `<div class="dayhead"><span>${date}</span><span class="pill ${tone}">${text}</span></div>`;
 }
 
@@ -792,14 +809,16 @@ function renderStandings(done) {
 }
 
 function render() {
-  const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start));
+  // op starttijd; bij gelijke tijd eerst de bekende sessies en daarna de volgorde van invoeren
+  const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start) || !!a[1].tbd - !!b[1].tbd || a[0].localeCompare(b[0]));
   const done = all.filter(([, m]) => hasResult(m));
   championCard();
   renderDays(all);
   nextDeadline(all);
   // eerstvolgende moment waarop iets sluit of begint
   nextChange = Math.min(...[championDeadline(), ...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()])].filter(t => t > Date.now()));
-  const shown = all.filter(([, m]) => dayOf(m.start) === day);
+  const shown = all.filter(([, m]) => matchDay(m) === day);
+  $("drawBtn").hidden = drawPairs().every(([p1, p2]) => findMatch(all, "r1", p1, p2));
   $("dayMatches").innerHTML = shown.length
     ? dayHead(shown) + shown.map((entry, i) => roundHead(entry[1], shown[i - 1]?.[1]) + matchRow(entry)).join("")
     : `<p class="meta">Nog geen wedstrijden. ${esc(ADMIN)} voegt ze toe via Beheer.</p>`;
@@ -809,7 +828,7 @@ function render() {
   $("results").innerHTML = shown.map(([id, m]) => {
     const o = options(ROUNDS[m.round].sets);
     const current = hasResult(m) ? `${m.s1}-${m.s2}` : "";
-    return `<div class="card"><div class="meta"><span>${ROUNDS[m.round].name}</span><span>${fmt(m.start)}</span></div>
+    return `<div class="card"><div class="meta"><span>${ROUNDS[m.round].name}</span><span>${m.tbd ? "Datum volgt" : fmt(m.start)}</span></div>
       <div>${ranked(m.p1)} - ${ranked(m.p2)}</div>
       <div class="row"><select data-result="${esc(id)}" aria-label="Uitslag"><option value="">Nog geen uitslag</option>
       ${[...o.left, ...o.right].map(([a, b]) => `<option ${current === `${a}-${b}` ? "selected" : ""}>${a}-${b}</option>`).join("")}</select>
@@ -927,18 +946,36 @@ document.addEventListener("change", e => {
 });
 
 $("addBtn").addEventListener("click", async () => {
-  const failed = [];
+  const failed = [], round = $("round").value;
+  let added = 0, moved = 0;
   for (const line of $("lines").value.split("\n").map(l => l.trim()).filter(Boolean)) {
     const hit = line.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\|\s*(.+?)\s+[-–]\s+(.+)$/);
-    const date = hit && new Date(`${hit[1]}T${hit[2]}`);
-    if (!date || isNaN(date)) { failed.push(line); continue; }
-    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const bare = !hit && line.match(/^([^|\d]+?)\s+[-–]\s+([^|\d]+)$/); // alleen twee namen: tijd volgt later
+    const date = hit ? new Date(`${hit[1]}T${hit[2]}`) : new Date(TOURNAMENT_START);
+    if (!(hit || bare) || isNaN(date)) { failed.push(line); continue; }
+    const [p1, p2] = hit ? [hit[3], hit[4]] : [bare[1], bare[2]];
+    const found = findMatch(Object.entries(state.matches), round, p1, p2);
     try {
-      await store.save("matches", id, { round: $("round").value, start: date.toISOString(), startMs: date.getTime(), p1: hit[3], p2: hit[4], s1: null, s2: null });
+      if (!found) { await store.save("matches", newId(), match(round, date, p1, p2, !hit)); added++; }
+      else if (hit) { await store.save("matches", found[0], { ...found[1], start: date.toISOString(), startMs: date.getTime(), tbd: false }); moved++; }
     } catch (err) { failed.push(line); }
   }
   $("lines").value = failed.join("\n");
-  if (failed.length) alert("Niet toegevoegd (controleer het formaat of de verbinding):\n" + failed.join("\n"));
+  if (failed.length) alert("Niet verwerkt (controleer het formaat of de verbinding):\n" + failed.join("\n"));
+  else if (added || moved) alert(`${added} toegevoegd, ${moved} keer de tijd aangepast.`);
+});
+
+$("drawBtn").addEventListener("click", async () => {
+  if (!confirm("De 64 wedstrijden van de 1e ronde toevoegen?")) return;
+  $("drawBtn").disabled = true;
+  try {
+    for (const [i, [p1, p2]] of drawPairs().entries()) {
+      if (findMatch(Object.entries(state.matches), "r1", p1, p2)) continue;
+      await store.save("matches", "r1-" + String(i + 1).padStart(2, "0"), match("r1", new Date(TOURNAMENT_START), p1, p2, true));
+    }
+    alert("De 1e ronde staat erin.");
+  } catch (e) { alert("Inladen mislukt: " + e.message); }
+  finally { $("drawBtn").disabled = false; }
 });
 
 render();
