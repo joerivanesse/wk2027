@@ -30,8 +30,7 @@
   #reset { font-size:.85rem; }
   .banner { background:var(--soft); border-radius:14px; padding:10px 14px; font-size:.8rem; }
   .card { background:var(--card); border-radius:20px; box-shadow:var(--shadow); padding:18px; margin-bottom:12px; }
-  form { display:grid; gap:10px; } textarea { min-height:120px; width:100%; }
-  #addBtn { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+  form { display:grid; gap:10px; }
   .meta { color:var(--muted); font-size:.8rem; display:flex; justify-content:space-between; gap:8px; }
   .row { display:flex; gap:8px; margin-top:10px; } .row select { flex:1; min-width:0; }
 
@@ -357,15 +356,6 @@
   <section id="standings" hidden></section>
   <section id="admin" hidden>
     <button type="button" id="drawBtn">Speelschema 1e ronde verwerken (64 wedstrijden)</button>
-    <div class="card">
-      <form id="addForm">
-        <label for="round">Ronde</label>
-        <select id="round"></select>
-        <label for="lines">Eén wedstrijd per regel (Nederlandse tijd). Bestaat de wedstrijd al, dan wordt alleen de tijd aangepast.</label>
-        <textarea id="lines" placeholder="2026-12-11 20:00 | Speler A - Speler B"></textarea>
-        <button type="button" id="addBtn">Wedstrijden toevoegen</button>
-      </form>
-    </div>
     <h2>Uitslagen invullen</h2>
     <div class="days"></div>
     <div id="results"></div>
@@ -595,8 +585,7 @@ async function createStore() {
         remember.set(name); setUser(name);
       },
       async logout() { remember.set(""); setUser(""); },
-      async save(col, id, data) { state[col][id] = data; persist(); },
-      async remove(col, id) { delete state[col][id]; persist(); }
+      async save(col, id, data) { state[col][id] = data; persist(); }
     };
   }
   const base = "https://www.gstatic.com/firebasejs/11.0.2/";
@@ -619,8 +608,7 @@ async function createStore() {
   return {
     login: (name, pin) => authLib.signInWithEmailAndPassword(auth, email(name), pin + PASSWORD_SUFFIX),
     logout: () => authLib.signOut(auth),
-    save: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data),
-    remove: (col, id) => fs.deleteDoc(fs.doc(db, col, id))
+    save: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data)
   };
 }
 
@@ -757,7 +745,6 @@ let playOrder;
 const orderOf = m => (playOrder ||= new Map(r1Schedule().map((g, i) => [pairKey(g.p1, g.p2), i]))).get(pairKey(m.p1, m.p2)) ?? 99;
 // Nog niet (goed) verwerkt: de wedstrijd ontbreekt, of heeft nog geen sessie. Een tijd die later met de hand is aangepast, blijft staan
 const unscheduled = all => r1Schedule().filter(g => { const hit = findMatch(all, "r1", g.p1, g.p2); return !hit || hit[1].tbd; });
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 // Zonder bekende tijd geldt voorlopig de start van het toernooi als deadline
 const match = (round, date, p1, p2, tbd) => ({ round, start: date.toISOString(), startMs: date.getTime(), tbd, p1, p2, s1: null, s2: null });
 
@@ -1038,7 +1025,7 @@ function render() {
   const slotRow = s => `<div class="slot"><b>${s.left} ${s.left === 1 ? "wedstrijd" : "wedstrijden"}</b><small>Wie er speelt volgt nog</small></div>`;
   $("dayMatches").innerHTML = items.length
     ? dayHead(shown) + items.map((it, i) => roundHead(it.m, items[i - 1]?.m) + (it.entry ? matchRow(it.entry) : slotRow(it.m))).join("")
-    : `<p class="meta">Nog geen wedstrijden. ${esc(ADMIN)} voegt ze toe via Beheer.</p>`;
+    : `<p class="meta">Nog geen wedstrijden.</p>`;
 
   renderStandings(done);
 
@@ -1048,8 +1035,7 @@ function render() {
     return `<div class="card"><div class="meta"><span>${ROUNDS[m.round].name}</span><span>${m.tbd ? "Sessie volgt nog" : fmt(m.start)}</span></div>
       <div>${ranked(m.p1)} - ${ranked(m.p2)}</div>
       <div class="row"><select data-result="${esc(id)}" aria-label="Uitslag"><option value="">Nog geen uitslag</option>
-      ${[...o.left, ...o.right].map(([a, b]) => `<option ${current === `${a}-${b}` ? "selected" : ""}>${a}-${b}</option>`).join("")}</select>
-      <button data-delete="${esc(id)}">Verwijder</button></div></div>`;
+      ${[...o.left, ...o.right].map(([a, b]) => `<option ${current === `${a}-${b}` ? "selected" : ""}>${a}-${b}</option>`).join("")}</select></div></div>`;
   }).join("");
 }
 
@@ -1192,7 +1178,6 @@ $("players").insertAdjacentHTML("beforeend", PLAYERS.map((p, i) =>
   `<label><input type="radio" name="loginName" value="${esc(p)}" ${i ? "" : "checked"}>${avatar(p, "face")}${esc(p)}</label>`).join(""));
 $("champInfo").innerHTML = champInfo();
 $("kingInfo").innerHTML = kingInfo();
-$("round").innerHTML = Object.entries(ROUNDS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
 
 const store = await createStore().catch(e => { showBanner("Verbinden mislukt: " + e.message); throw e; });
 const attempt = promise => promise.catch(e => alert("Opslaan mislukt: " + e.message));
@@ -1247,7 +1232,6 @@ document.addEventListener("click", e => {
   }
   if ("championToggle" in b.dataset) { choosing = !choosing; render(); }
   if (b.dataset.champion) saveChampion(b.dataset.champion);
-  if (b.dataset.delete && confirm("Wedstrijd verwijderen?")) attempt(store.remove("matches", b.dataset.delete));
 });
 
 function saveChampion(pick) {
@@ -1263,26 +1247,6 @@ document.addEventListener("change", e => {
   if (!id) return;
   const [s1, s2] = e.target.value ? e.target.value.split("-").map(Number) : [null, null];
   attempt(store.save("matches", id, { ...state.matches[id], s1, s2 }));
-});
-
-$("addBtn").addEventListener("click", async () => {
-  const failed = [], round = $("round").value;
-  let added = 0, moved = 0;
-  for (const line of $("lines").value.split("\n").map(l => l.trim()).filter(Boolean)) {
-    const hit = line.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\|\s*(.+?)\s+[-–]\s+(.+)$/);
-    const bare = !hit && line.match(/^([^|\d]+?)\s+[-–]\s+([^|\d]+)$/); // alleen twee namen: tijd volgt later
-    const date = hit ? new Date(`${hit[1]}T${hit[2]}`) : new Date(TOURNAMENT_START);
-    if (!(hit || bare) || isNaN(date)) { failed.push(line); continue; }
-    const [p1, p2] = hit ? [hit[3], hit[4]] : [bare[1], bare[2]];
-    const found = findMatch(Object.entries(state.matches), round, p1, p2);
-    try {
-      if (!found) { await store.save("matches", newId(), match(round, date, p1, p2, !hit)); added++; }
-      else if (hit) { await store.save("matches", found[0], { ...found[1], start: date.toISOString(), startMs: date.getTime(), tbd: false }); moved++; }
-    } catch (err) { failed.push(line); }
-  }
-  $("lines").value = failed.join("\n");
-  if (failed.length) alert("Niet verwerkt (controleer het formaat of de verbinding):\n" + failed.join("\n"));
-  else if (added || moved) alert(`${added} toegevoegd, ${moved} keer de tijd aangepast.`);
 });
 
 $("drawBtn").addEventListener("click", async () => {
