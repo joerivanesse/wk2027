@@ -325,7 +325,7 @@
   </section>
   <section id="standings" hidden></section>
   <section id="admin" hidden>
-    <button type="button" id="drawBtn">Loting 1e ronde inladen (64 wedstrijden)</button>
+    <button type="button" id="drawBtn">Speelschema 1e ronde verwerken (64 wedstrijden)</button>
     <div class="card">
       <form id="addForm">
         <label for="round">Ronde</label>
@@ -416,6 +416,9 @@ const plain = name => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").repl
 const rankOf = new Map(RANKING.split(";").map(r => [plain(r.slice(r.indexOf(" ") + 1)), parseInt(r, 10)]));
 // Loting 1e ronde WK 2027 (30 november 2026), in de volgorde van het speelschema. Dagen en tijden volgen nog.
 const DRAW_R1 = "Luke Littler|Christian Kist;Maik Kuivenhoven|Adam Sevada;Joe Cullen|Tommy Morris;Scott Williams|Jeffrey de Zwaan;Chris Dobey|Cor Dekker;Ian White|Kam Weng Cheng;Kevin Doets|Dawid Herberg;Connor Scutt|Carl Wilson;James Wade|Beau Greaves;Gabriel Clemens|Mal Cuming;Cameron Menzies|Jack Drayton;Jeffrey de Graaf|David Fidler;Nathan Aspinall|Jimmy van Schie;Callan Rydz|Kaya Baysal;Rob Cross|Derek Coulson;Ricardo Pietreczko|Daniel Klose;Luke Humphries|Owen Bates;Bradley Brooks|Paul Krohne;William O'Connor|Lihao Wen;Ritchie Edhouse|Darius Labanauskas;Josh Rock|Adam Gawlas;James Hurrell|Charlie Manby;Jermaine Wattimena|Jesús Salate;Ricky Evans|Darryl Pilgrim;Jonny Clayton|Joe Hunt;Cristo Reyes|Archie Self;Andrew Gilding|Lok Yin Lee;Kim Huybrechts|Haruki Muramatsu;Martin Schindler|Mario Vandenbogaerde;Karel Sedlacek|David Munyua;Krzysztof Ratajski|Jim Long;Sebastian Bialecki|Christian Perez;Gian van Veen|Fred Krueger;Peter Wright|Henry Coates;Daryl Gurney|András Borbély;Mensur Suljovic|Stef Kosters;Danny Noppert|Brayden Hall;Justin Hood|Daniel Larsson;Gary Anderson|Jurjen van der Velde;Michael Smith|Brody Klinge;Ross Smith|Rusty-Jake Rodriguez;Rob Owen|David Cameron;Niels Zonneveld|Gary Mawson;Madars Razma|Paolo Nebrida;Stephen Bunting|Motomu Sakai;Lukas Wenig|Vicky Pruim;Dirk van Duijvenbode|Rudie van Staden;Raymond van Barneveld|Gemma Hayter;Gerwyn Price|Raymond Smith;Alan Soutar|Alexander Merkx;Niko Springer|Tom Bissell;Brendan Dolan|Ryuta Arihara;Ryan Searle|Tom Sykes;Mickey Mansell|Cam Crabtree;Luke Woodhouse|Ben Robb;Richard Veenstra|Man Lok Leung;Michael van Gerwen|José Marques;Keane Barry|Fallon Sherrock;Ryan Joyce|Leon Weber;Mike De Decker|Nitin Kumar;Wessel Nijman|Jamai van den Herik;Max Hopp|Greg Ritchie;Damon Heta|Anton Östlund;Dave Chisnall|Lisa Ashton";
+// Speelschema 1e ronde (bekendgemaakt 1 dec 2026): per sessie, in dezelfde volgorde als SESSIONS,
+// de nummers uit de loting hierboven, in speelvolgorde
+const R1_PLAY = [[3,62,1,12],[4,11,14,61],[2,43,9,10],[6,8,27,5],[44,46,33,39],[28,15,41,40],[38,35,50,53],[26,22,25,63],[32,42,7,21],[30,48,17,51],[36,20,47,45],[18,23,49,24],[52,59,34,29],[54,58,57,19],[56,64,31,37],[60,16,13,55]];
 
 // Land per darter; de vlaggen staan in de map flags/ (bron: flag-icons, MIT-licentie)
 const COUNTRIES = [
@@ -712,6 +715,16 @@ function championList(done) {
 // Zelfde ronde en dezelfde twee darters = dezelfde wedstrijd
 const findMatch = (list, round, p1, p2) => list.find(([, m]) => m.round === round && [plain(m.p1), plain(m.p2)].sort().join() === [plain(p1), plain(p2)].sort().join());
 const drawPairs = () => DRAW_R1.split(";").map(pair => pair.split("|"));
+const pairKey = (p1, p2) => [plain(p1), plain(p2)].sort().join();
+// De 64 partijen van de 1e ronde met hun starttijd, in speelvolgorde
+const r1Schedule = () => {
+  const pairs = drawPairs(), slots = SESSIONS.filter(s => s.round === "r1");
+  return R1_PLAY.flatMap((numbers, i) => numbers.map(n => ({ id: "r1-" + String(n).padStart(2, "0"), p1: pairs[n - 1][0], p2: pairs[n - 1][1], time: slots[i].time })));
+};
+let playOrder;
+const orderOf = m => (playOrder ||= new Map(r1Schedule().map((g, i) => [pairKey(g.p1, g.p2), i]))).get(pairKey(m.p1, m.p2)) ?? 99;
+// Nog niet (goed) verwerkt: de wedstrijd ontbreekt, of heeft nog geen sessie. Een tijd die later met de hand is aangepast, blijft staan
+const unscheduled = all => r1Schedule().filter(g => { const hit = findMatch(all, "r1", g.p1, g.p2); return !hit || hit[1].tbd; });
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 // Zonder bekende tijd geldt voorlopig de start van het toernooi als deadline
 const match = (round, date, p1, p2, tbd) => ({ round, start: date.toISOString(), startMs: date.getTime(), tbd, p1, p2, s1: null, s2: null });
@@ -976,7 +989,7 @@ function renderStandings(done) {
 
 function render() {
   // op starttijd; bij gelijke tijd eerst de bekende sessies en daarna de volgorde van invoeren
-  const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start) || !!a[1].tbd - !!b[1].tbd || a[0].localeCompare(b[0]));
+  const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start) || !!a[1].tbd - !!b[1].tbd || orderOf(a[1]) - orderOf(b[1]) || a[0].localeCompare(b[0]));
   const done = all.filter(([, m]) => hasResult(m));
   championCard();
   renderDays(all);
@@ -984,7 +997,7 @@ function render() {
   // eerstvolgende moment waarop iets sluit of begint
   nextChange = Math.min(...[championDeadline(), ...sessions().map(deadlineOf), ...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()])].filter(t => t > Date.now()));
   const shown = all.filter(([, m]) => matchDay(m) === day);
-  $("drawBtn").hidden = drawPairs().every(([p1, p2]) => findMatch(all, "r1", p1, p2));
+  $("drawBtn").hidden = !unscheduled(all).length;
   // wedstrijden en nog lege plekken uit het speelschema, op starttijd en ronde
   const order = Object.keys(ROUNDS);
   const items = [...shown.map(entry => ({ m: entry[1], entry })), ...openSlots(all, day).map(slot => ({ m: slot }))]
@@ -1160,15 +1173,18 @@ $("addBtn").addEventListener("click", async () => {
 });
 
 $("drawBtn").addEventListener("click", async () => {
-  if (!confirm("De 64 wedstrijden van de 1e ronde toevoegen?")) return;
+  const todo = unscheduled(Object.entries(state.matches));
+  if (!confirm(`Speeldag en sessie invullen voor ${todo.length} wedstrijden van de 1e ronde? Voorspellingen blijven staan.`)) return;
   $("drawBtn").disabled = true;
+  let added = 0, moved = 0;
   try {
-    for (const [i, [p1, p2]] of drawPairs().entries()) {
-      if (findMatch(Object.entries(state.matches), "r1", p1, p2)) continue;
-      await store.save("matches", "r1-" + String(i + 1).padStart(2, "0"), match("r1", new Date(TOURNAMENT_START), p1, p2, true));
+    for (const g of todo) {
+      const found = findMatch(Object.entries(state.matches), "r1", g.p1, g.p2), date = new Date(g.time);
+      if (found) { await store.save("matches", found[0], { ...found[1], start: date.toISOString(), startMs: g.time, tbd: false }); moved++; }
+      else { await store.save("matches", g.id, match("r1", date, g.p1, g.p2, false)); added++; }
     }
-    alert("De 1e ronde staat erin.");
-  } catch (e) { alert("Inladen mislukt: " + e.message); }
+    alert(`Het speelschema staat erin: ${moved} wedstrijden ingedeeld, ${added} toegevoegd.`);
+  } catch (e) { alert("Verwerken mislukt: " + e.message); }
   finally { $("drawBtn").disabled = false; }
 });
 
