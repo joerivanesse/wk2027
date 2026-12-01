@@ -131,6 +131,18 @@
   .rounds { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; list-style:none; margin:0 0 12px; padding:0; text-align:center; }
   .rounds li { padding:5px 0; border-radius:10px; background:rgba(255,255,255,.65); line-height:1.2; } .rounds small { color:#6b4a05; font-size:.7rem; } .rounds b { display:block; }
   .champcard > p { margin:10px 0 0; font-size:.8rem; color:#5c3f00; }
+  /* Rondekoning */
+  .pts-king { background:#2f74d0; color:#fff; }
+  .legend i svg { width:12px; height:9px; fill:currentColor; }
+  .kingtag { display:inline-flex; align-items:center; gap:3px; padding:3px 7px; border-radius:99px; background:#2f74d0; color:#fff; font-size:.72rem; font-weight:700; line-height:1; }
+  .kingtag svg { width:14px; height:10px; fill:currentColor; }
+  .kings { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; list-style:none; margin:0 0 8px; padding:0; text-align:center; }
+  .kings li { padding:6px 2px; border:2px dashed var(--line); border-radius:14px; }
+  .kings li.done { border:2px solid #2f74d0; }
+  .kings small { display:block; color:var(--muted); font-size:.7rem; }
+  .kings .who { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:2px; min-height:30px; }
+  .kings .mini { width:26px; height:26px; } .kings li.open .mini { opacity:.55; }
+  .kings i { color:var(--muted); font-style:normal; }
   .champs { list-style:none; margin:0; padding:0; }
   .champs li { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 0; border-bottom:1px solid var(--line); line-height:1.3; font-size:.92rem; }
   .champs .who-picked { flex:1; min-width:0; font-weight:600; } .champs small { color:var(--muted); font-weight:400; white-space:nowrap; }
@@ -343,6 +355,13 @@ const LOCK_MINUTES = 15; // voorspellen sluit zoveel minuten vóór de sessie (o
 const TOURNAMENT_START = "2026-12-11T20:00:00+01:00"; // ook de deadline van de kampioensvraag (zie firestore.rules)
 // Wereldkampioen: je darter levert punten op voor elke partij die hij wint; een darter buiten de top 8 telt dubbel
 const CHAMPION = { perRound: { r1: 2, r2: 4, r3: 6, r4: 8, qf: 10, sf: 14, f: 16 }, top: 8, outsiderFactor: 2 };
+// Rondekoning: wie in een ronde de meeste wedstrijdpunten haalt, krijgt een bonus (bij gelijke stand ieder)
+const KING_BONUS = 10;
+const KING_ROUNDS = [
+  { short: "1e", name: "1e ronde", rounds: ["r1"] }, { short: "2e", name: "2e ronde", rounds: ["r2"] },
+  { short: "3e", name: "3e ronde", rounds: ["r3"] }, { short: "4e", name: "4e ronde", rounds: ["r4"] },
+  { short: "Finales", name: "finaleweekend", rounds: ["qf", "sf", "f"] }
+];
 // Speelschema Alexandra Palace, Nederlandse tijd: [datum, starttijd, ronde, aantal wedstrijden]. Wie wanneer speelt, maakt de PDC apart bekend.
 const SESSIONS = [
   ...["12-11 20:00", "12-12 13:30", "12-12 20:00", "12-13 13:30", "12-13 20:00", "12-14 20:00", "12-15 13:30", "12-15 20:00",
@@ -816,6 +835,20 @@ function dayHead(list) {
 
 // ---------- Tussenstand ----------
 // Gelijke punten en evenveel exacte uitslagen delen een plek
+// Per ronde: wie staat voor, en is de ronde klaar? Klaar = evenveel uitslagen als er wedstrijden in het schema staan
+function kingRounds(done) {
+  return KING_ROUNDS.map(group => {
+    const list = done.filter(([, m]) => group.rounds.includes(m.round));
+    const total = SESSIONS.filter(s => group.rounds.includes(s.round)).reduce((n, s) => n + s.count, 0);
+    const scores = PLAYERS.map(name => ({ name, points: list.reduce((sum, [id, m]) => sum + score(m, predictionFor(id, name)), 0) }));
+    const best = Math.max(...scores.map(s => s.points));
+    const leaders = best ? scores.filter(s => s.points === best).map(s => s.name) : [];
+    return { ...group, played: list.length, total, complete: list.length >= total, best, leaders };
+  });
+}
+const crownsOf = (done, name) => kingRounds(done).filter(k => k.complete && k.leaders.includes(name));
+const CROWN_PATH = "M2 22L0 4L9 11L16 0L23 11L32 4L30 22Z";
+
 function ranking(done) {
   const table = PLAYERS.map(name => {
     let points = 0, exact = 0, winner = 0;
@@ -824,8 +857,8 @@ function ranking(done) {
       points += s;
       if (s === POINTS.exact) exact++; else if (s) winner++;
     }
-    const bonus = championBonus(done, name);
-    return { name, points: points + bonus, exact, winner, bonus };
+    const bonus = championBonus(done, name), crowns = crownsOf(done, name), king = crowns.length * KING_BONUS;
+    return { name, points: points + bonus + king, exact, winner, bonus, crowns, king };
   }).sort((a, b) => b.points - a.points || b.exact - a.exact);
   table.forEach(r => r.pos = 1 + table.filter(o => o.points > r.points || o.points === r.points && o.exact > r.exact).length);
   return table;
@@ -834,7 +867,7 @@ const colorOf = name => PLAYER_COLORS[PLAYERS.indexOf(name)];
 
 // Winnaar in het midden, nummer 2 links, de rest rechts
 function podium(table, played) {
-  const crown = `<svg class="crown" viewBox="0 0 32 22" aria-hidden="true"><path d="M2 22L0 4L9 11L16 0L23 11L32 4L30 22Z"/></svg>`;
+  const crown = `<svg class="crown" viewBox="0 0 32 22" aria-hidden="true"><path d="${CROWN_PATH}"/></svg>`;
   // zonder punten is er nog geen winnaar en blijven alle blokken gelijk
   const order = played && table.some(r => r.pos > 1) ? [table[1], table[0], ...table.slice(2)] : table;
   return `<div class="podium">` + order.map(r => `<div class="step p${played ? r.pos : 0}">
@@ -849,7 +882,8 @@ function progress(done) {
     let total = 0;
     return { name, values: [0, ...days.map(d => {
       const list = done.filter(([, m]) => dayOf(m.start) === d);
-      return total += list.reduce((sum, [id, m]) => sum + score(m, predictionFor(id, name)), championBonus(list, name));
+      total += list.reduce((sum, [id, m]) => sum + score(m, predictionFor(id, name)), championBonus(list, name));
+      return total + crownsOf(done.filter(([, m]) => dayOf(m.start) <= d), name).length * KING_BONUS;
     })] };
   });
   const W = 340, H = 200, L = 28, R = 62, T = 16, B = 24;
@@ -880,6 +914,19 @@ function progress(done) {
   return `<h2>Puntenverloop</h2><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Puntenverloop per speeldag: ${esc(summary)}">${svg}</svg>`;
 }
 
+// Smalle strook met de koning per ronde
+function kingList(done) {
+  const rounds = kingRounds(done), current = rounds.find(k => k.played && !k.complete);
+  const chips = rounds.map(k => {
+    const shown = k.played ? k.leaders : [];
+    const label = !shown.length ? `${k.name}: nog geen koning` : `${k.name}: ${shown.join(" en ")} ${k.complete ? "" : "voorlopig "}met ${k.best} pt`;
+    return `<li class="${k.complete && shown.length ? "done" : "open"}" title="${esc(label)}"><small>${k.short}</small>
+      <span class="who">${shown.length ? shown.map(n => avatar(n, "mini")).join("") : `<i>–</i>`}</span><span class="sr">${esc(label)}</span></li>`;
+  }).join("");
+  const now = current?.leaders.length ? `<br>Nu aan kop in ${current.rounds.length > 1 ? "het" : "de"} ${current.name}: <b>${current.leaders.map(esc).join(" en ")}</b> (${current.best} pt, ${current.played} van ${current.total} gespeeld)` : "";
+  return `<h2>Rondekoning</h2><ol class="kings">${chips}</ol><p class="note">Meeste wedstrijdpunten in een ronde: +${KING_BONUS} pt.${now}</p>`;
+}
+
 function renderStandings(done) {
   const table = ranking(done), leader = table[0].points, shared = table.filter(r => r.pos === 1).length > 1;
   const lastDay = done.length ? dayOf(done.at(-1)[1].start) : "";
@@ -894,18 +941,19 @@ function renderStandings(done) {
       const p = predictionFor(id, r.name), n = score(m, p);
       return p ? `<i class="${tone(n)}">${n}</i>` : `<i class="nopick">–</i>`;
     }).join("");
+    const crown = !r.crowns.length ? "" : `<span class="kingtag" title="Rondekoning: ${r.crowns.map(k => k.name).join(", ")}"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="${CROWN_PATH}"/></svg>${r.crowns.length > 1 ? `×${r.crowns.length}` : ""}<span class="sr">${r.crowns.length}× rondekoning</span></span>`;
     return `<li class="rank">
-      <div class="rtop"><span class="pos">${r.pos}</span>${avatar(r.name, "mini")}<b>${esc(r.name)}</b>${arrow}
+      <div class="rtop"><span class="pos">${r.pos}</span>${avatar(r.name, "mini")}<b>${esc(r.name)}</b>${crown}${arrow}
         <span class="gap">${!leader ? "" : r.pos === 1 ? (shared ? "Gedeeld koploper" : "Koploper") : r.points === leader ? "Minder exact goed" : `${leader - r.points} pt achter`}</span></div>
-      <div class="bar" aria-hidden="true"><i class="pts-exact" style="width:${width(r.exact * POINTS.exact)}%"></i><i class="pts-winner" style="width:${width(r.winner * POINTS.winner)}%"></i><i class="pts-champ" style="width:${width(r.bonus)}%"></i></div>
-      <div class="rbottom"><small>${r.exact}× exact · ${r.winner}× winnaar${r.bonus ? ` · +${r.bonus} kampioen` : ""}</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
+      <div class="bar" aria-hidden="true"><i class="pts-exact" style="width:${width(r.exact * POINTS.exact)}%"></i><i class="pts-winner" style="width:${width(r.winner * POINTS.winner)}%"></i><i class="pts-champ" style="width:${width(r.bonus)}%"></i><i class="pts-king" style="width:${width(r.king)}%"></i></div>
+      <div class="rbottom"><small>${r.exact}× exact · ${r.winner}× winnaar${r.bonus ? ` · +${r.bonus} kampioen` : ""}${r.king ? ` · +${r.king} koning` : ""}</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
   }).join("");
   $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div>` +
     podium(table, leader > 0) +
     (done.length ? `<ol>${rows}</ol>
-      <div class="legend"><span><i class="pts-exact">${POINTS.exact}</i>Exact goed</span><span><i class="pts-winner">${POINTS.winner}</i>Winnaar goed</span><span><i class="pts-none">0</i>Mis</span><span><i class="nopick">–</i>Niet ingevuld</span><span><i class="pts-champ">★</i>Kampioen</span></div>
-      <p class="note">De rondjes zijn de laatste 5 wedstrijden, rechts de nieuwste.</p>${championList(done)}${progress(done)}`
-    : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>${championList(done)}`);
+      <div class="legend"><span><i class="pts-exact">${POINTS.exact}</i>Exact goed</span><span><i class="pts-winner">${POINTS.winner}</i>Winnaar goed</span><span><i class="pts-none">0</i>Mis</span><span><i class="nopick">–</i>Niet ingevuld</span><span><i class="pts-champ">★</i>Kampioen</span><span><i class="pts-king"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="${CROWN_PATH}"/></svg></i>Rondekoning</span></div>
+      <p class="note">De rondjes zijn de laatste 5 wedstrijden, rechts de nieuwste.</p>${kingList(done)}${championList(done)}${progress(done)}`
+    : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>${kingList(done)}${championList(done)}`);
 }
 
 function render() {
