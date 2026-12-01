@@ -131,6 +131,35 @@
   .rounds { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; list-style:none; margin:0 0 12px; padding:0; text-align:center; }
   .rounds li { padding:5px 0; border-radius:10px; background:rgba(255,255,255,.65); line-height:1.2; } .rounds small { color:#6b4a05; font-size:.7rem; } .rounds b { display:block; }
   .champcard > p { margin:10px 0 0; font-size:.8rem; color:#5c3f00; }
+  /* Toernooischema: links de gekozen ronde, rechts waar de winnaars terechtkomen */
+  .brounds { position:sticky; z-index:1; top:0; display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:5px; background:var(--bg); padding:calc(8px + env(safe-area-inset-top)) 0 10px; }
+  .brounds button { padding:6px 0; border-radius:14px; font-size:.85rem; font-weight:600; }
+  .brounds button.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .bhead { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 10px; margin:4px 0 8px; }
+  .bhead small, .bcols { color:var(--muted); font-size:.8rem; }
+  .bcols, .bpair { display:grid; grid-template-columns:minmax(0, 1.7fr) 16px minmax(0, 1fr); }
+  .bcols span:last-child { grid-column:3; }
+  .bpair { align-items:center; margin:8px 0 14px; }
+  .bfrom { display:grid; gap:8px; grid-auto-rows:1fr; }
+  .bjoin { position:relative; align-self:stretch; }
+  .bjoin::before { content:""; position:absolute; left:0; right:8px; top:25%; bottom:25%; border:2px solid var(--line); border-left:0; border-radius:0 8px 8px 0; }
+  .bjoin::after { content:""; position:absolute; left:8px; right:0; top:50%; border-top:2px solid var(--line); }
+  .bbox { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:6px 8px; border:1px solid var(--line); border-radius:12px; background:var(--card); font-size:.82rem; scroll-margin:70px; }
+  .bbox > small { color:var(--muted); font-size:.68rem; }
+  button.bnext { align-items:stretch; font-weight:400; text-align:left; line-height:1.4; }
+  .bline { display:flex; align-items:center; gap:5px; min-height:22px; min-width:0; }
+  .bline .flag { flex:none; width:16px; height:12px; margin:0; }
+  .bline > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bline .wr { flex:none; font-size:.68rem; font-style:normal; }
+  .bline b { margin-left:auto; padding-left:4px; font-variant-numeric:tabular-nums; }
+  .bline.won { font-weight:700; } .bline.lost { color:var(--muted); font-weight:400; } .bline.lost .flag { opacity:.5; }
+  .bline.tba { color:var(--muted); }
+  .bbox.flash { animation:bflash 1.4s ease-out; }
+  @keyframes bflash { 0%, 40% { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue); } }
+  .bfinal .bbox { padding:12px 14px; font-size:1rem; } .bfinal .bline { min-height:30px; }
+  .bchamp { display:flex; flex-direction:column; align-items:center; gap:4px; margin-top:14px; padding:18px; border-radius:20px; background:#e09a14; color:#fff; text-align:center; }
+  .bchamp svg { width:34px; height:34px; fill:currentColor; } .bchamp .wr, .bchamp small { color:inherit; }
+
   /* Rondekoning */
   .pts-king { background:#2f74d0; color:#fff; }
   .legend i svg { width:12px; height:9px; fill:currentColor; }
@@ -314,6 +343,7 @@
   <div id="app" hidden>
   <nav>
     <button data-tab="matches" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Wedstrijden</button>
+    <button data-tab="bracket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h5v6H3M3 13h5v6H3M8 8h4v8H8M12 12h9"/></svg>Schema</button>
     <button data-tab="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Stand</button>
     <button data-tab="admin" id="adminTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Beheer</button>
   </nav>
@@ -323,6 +353,7 @@
     <div class="days"></div>
     <div id="dayMatches"></div>
   </section>
+  <section id="bracket" hidden></section>
   <section id="standings" hidden></section>
   <section id="admin" hidden>
     <button type="button" id="drawBtn">Speelschema 1e ronde verwerken (64 wedstrijden)</button>
@@ -404,6 +435,7 @@ let me = "";   // ingelogde speler
 let day = "";  // gekozen speeldag (jjjj-mm-dd)
 let daySettled = false; // pas vast zodra er wedstrijden zijn of je zelf een dag kiest
 let openId = ""; // uitgeklapte wedstrijd
+let bracketRound = ""; // gekozen ronde in het schema; leeg = de eerste ronde die nog niet klaar is
 let choosing = false; // keuzelijst voor de wereldkampioen staat open
 let nextChange = Infinity;
 
@@ -991,6 +1023,7 @@ function render() {
   // op starttijd; bij gelijke tijd eerst de bekende sessies en daarna de volgorde van invoeren
   const all = Object.entries(state.matches).sort((a, b) => a[1].start.localeCompare(b[1].start) || !!a[1].tbd - !!b[1].tbd || orderOf(a[1]) - orderOf(b[1]) || a[0].localeCompare(b[0]));
   const done = all.filter(([, m]) => hasResult(m));
+  renderBracket(all);
   championCard();
   renderDays(all);
   nextDeadline(all);
@@ -1020,9 +1053,89 @@ function render() {
   }).join("");
 }
 
+// ---------- Toernooischema ----------
+// De volgorde van de loting is de volgorde van het schema: de winnaars van partij 1 en 2 treffen elkaar, enzovoort
+function bracketTree(all) {
+  const tree = {};
+  let below = null;
+  for (const round of Object.keys(ROUNDS)) {
+    const played = all.filter(([, m]) => m.round === round);
+    const nodes = below
+      ? Array.from({ length: below.length / 2 }, (_, i) => {
+          const [a, b] = [below[2 * i], below[2 * i + 1]];
+          const fits = m => a.field.has(plain(m.p1)) && b.field.has(plain(m.p2)) ? [m.p1, m.p2] : a.field.has(plain(m.p2)) && b.field.has(plain(m.p1)) ? [m.p2, m.p1] : null;
+          const hit = played.find(([, m]) => fits(m))?.[1];
+          return { match: hit, players: hit ? fits(hit) : [a.winner, b.winner], options: [a.alive, b.alive], field: new Set([...a.field, ...b.field]) };
+        })
+      : drawPairs().map(pair => {
+          const keys = pair.map(plain);
+          // bij een vervanger staat er maar één naam uit de loting in de wedstrijd
+          const hit = (findMatch(played, "r1", ...pair) || played.find(([, m]) => keys.includes(plain(m.p1)) || keys.includes(plain(m.p2))))?.[1];
+          const swap = hit && (plain(hit.p1) === keys[1] || plain(hit.p2) === keys[0]);
+          const players = !hit ? pair : swap ? [hit.p2, hit.p1] : [hit.p1, hit.p2];
+          return { match: hit, players, field: new Set([...keys, ...players.map(plain)]) };
+        });
+    for (const n of nodes) {
+      n.winner = n.match && hasResult(n.match) ? winnerOf(n.match) : null;
+      n.alive = n.winner ? [n.winner] : n.players.every(Boolean) ? n.players : n.players.flatMap((name, i) => name || n.options[i]); // wie hier nog kan winnen
+    }
+    tree[round] = below = nodes;
+  }
+  return tree;
+}
+
+// Nog onbekende plek: de twee die erom spelen, of de hoogst geplaatste darter die er nog kan komen
+function bracketHint(names = []) {
+  if (names.length === 2) return names.map(n => esc(n.split(" ").slice(1).join(" ") || n)).join(" / ");
+  const rank = n => rankOf.get(plain(n)) ?? Infinity, best = [...names].sort((a, b) => rank(a) - rank(b))[0];
+  return best && rank(best) < Infinity ? `o.a. ${esc(best.split(" ").slice(1).join(" "))}` : "Volgt";
+}
+
+// "Michael van Gerwen" wordt "M. van Gerwen" (of alleen de achternaam), met vlag en plaatsing
+function bracketName(name, short) {
+  const [first, ...rest] = name.split(" "), land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
+  const label = !rest.length ? first : short ? rest.join(" ") : `${first[0]}. ${rest.join(" ")}`;
+  return `${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span>${esc(label)}</span>${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
+}
+
+function bracketBox(node, short) {
+  const m = node.match, done = m && hasResult(m);
+  const lines = node.players.map((name, i) => {
+    // rechts staan de kandidaten er links al naast
+    if (!name) return `<span class="bline tba"><span>${short ? "Volgt" : bracketHint(node.options[i])}</span></span>`;
+    const first = done && plain(name) === plain(m.p1), won = done && plain(name) === plain(node.winner);
+    return `<span class="bline ${done ? won ? "won" : "lost" : ""}" title="${esc(name)}">${bracketName(name, short)}${done && !short ? `<b>${first ? m.s1 : m.s2}</b>` : ""}</span>`;
+  });
+  return lines.join("");
+}
+
+function renderBracket(all) {
+  const tree = bracketTree(all), keys = Object.keys(ROUNDS);
+  const round = bracketRound || keys.find(k => tree[k].some(n => !n.winner)) || "f";
+  const nodes = tree[round], next = keys[keys.indexOf(round) + 1];
+  const times = SESSIONS.filter(s => s.round === round), first = shortDate(times[0].time), last = shortDate(times.at(-1).time);
+  const chips = keys.map(k => `<button type="button" data-bround="${k}" class="${k === round ? "active" : ""}" aria-pressed="${k === round}" aria-label="${ROUNDS[k].name}">${SHORT_ROUNDS[k]}</button>`).join("");
+  const when = n => { const m = n.match; return !m || m.tbd || hasResult(m) ? "" : `<small>${fmt(m.start)}</small>`; };
+  const box = (n, i) => `<div class="bbox" id="b-${round}-${i}">${when(n)}${bracketBox(n)}</div>`;
+  // vanaf 4 partijen per kwart een kopje, met de hoogst geplaatste darter uit dat deel
+  const quarter = nodes.length >= 8 ? nodes.length / 4 : 0;
+  let body = "";
+  if (!next) {
+    const champ = nodes[0].winner;
+    body = `<div class="bfinal">${box(nodes[0], 0)}<div class="bchamp">${TROPHY}<small>Wereldkampioen</small><strong>${champ ? ranked(champ) : "Nog onbekend"}</strong></div></div>`;
+  } else for (let i = 0; i < nodes.length; i += 2) {
+    if (quarter && i % quarter === 0) body += `<h2>Kwart ${i / quarter + 1} · ${esc(drawPairs()[i / quarter * 16][0].split(" ").slice(1).join(" "))}</h2>`;
+    body += `<div class="bpair"><div class="bfrom">${box(nodes[i], i)}${box(nodes[i + 1], i + 1)}</div><div class="bjoin" aria-hidden="true"></div>
+      <button type="button" class="bbox bnext" data-bround="${next}" data-bgo="${i / 2}" aria-label="Naar ${ROUNDS[next].name}">${bracketBox(tree[next][i / 2], true)}</button></div>`;
+  }
+  $("bracket").innerHTML = `<div class="brounds">${chips}</div>
+    <div class="bhead"><strong>${ROUNDS[round].name}</strong><small>${first === last ? first : `${new Date(times[0].time).getDate()}–${last}`} · eerst tot ${ROUNDS[round].sets} sets</small></div>
+    ${next ? `<div class="bcols"><span>Deze ronde</span><span>${ROUNDS[next].name}</span></div>` : ""}${body}`;
+}
+
 let riseTimer, savedTimer, savedId = "";
 function showTab(tab) {
-  for (const s of ["matches", "standings", "admin"]) $(s).hidden = s !== tab;
+  for (const s of ["matches", "bracket", "standings", "admin"]) $(s).hidden = s !== tab;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (me) render(); // dagbalk goed zetten zodra het tabblad zichtbaar is
   $("standings").classList.toggle("rise", tab === "standings");
@@ -1043,7 +1156,7 @@ function setUser(name) {
   $("userName").textContent = me;
   $("userAvatar").innerHTML = me ? avatar(me, "mini") : "";
   $("adminTab").hidden = me !== ADMIN;
-  day = openId = ""; choosing = daySettled = false;
+  day = openId = bracketRound = ""; choosing = daySettled = false;
   showTab("matches");
   render();
 }
@@ -1119,6 +1232,13 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.tab) showTab(b.dataset.tab);
+  if (b.dataset.bround) {
+    bracketRound = b.dataset.bround; render();
+    // vanaf een vakje rechts naar die partij springen, anders bovenaan beginnen
+    const target = b.dataset.bgo && $(`b-${bracketRound}-${b.dataset.bgo}`);
+    if (target) { target.scrollIntoView({ block: "center" }); target.classList.add("flash"); }
+    else scrollTo(0, Math.min(scrollY, $("bracket").offsetTop));
+  }
   if (b.dataset.day) { day = b.dataset.day; daySettled = true; openId = ""; render(); }
   if (b.dataset.open) {
     openId = openId === b.dataset.open ? "" : b.dataset.open;
