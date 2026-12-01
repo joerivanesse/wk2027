@@ -107,12 +107,26 @@
   .champpick { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:10px 12px; border-radius:14px; background:#fff; color:var(--text); }
   .champpick small { color:var(--muted); }
   .champpick button { flex:none; padding:8px 12px; border:0; border-radius:99px; background:#17254a; color:#fff; font-size:.8rem !important; font-weight:600 !important; }
-  #champion .champbar { display:flex; align-items:center; gap:12px; width:100%; min-height:58px; margin-bottom:8px; padding:8px 12px 8px 14px; border:0; border-radius:16px; background:linear-gradient(135deg, #ffe08a, #f2b53a); color:#3d2a00; text-align:left; line-height:1.3; }
-  .champbar svg { flex:none; width:26px; height:26px; fill:#7a5200; }
-  .champbar > span:first-of-type { flex:1; min-width:0; }
+  .champbar { display:flex; align-items:center; margin-bottom:8px; padding-right:6px; border-radius:16px; background:linear-gradient(135deg, #ffe08a, #f2b53a); color:#3d2a00; }
+  #champion .champmain { display:flex; flex:1; align-items:center; gap:10px; min-width:0; min-height:58px; padding:8px 4px 8px 14px; border:0; background:none; color:inherit; text-align:left; line-height:1.3; }
+  .champmain > svg { flex:none; width:26px; height:26px; fill:#7a5200; }
+  .champmain > span:first-of-type { flex:1; min-width:0; }
   .champbar b { display:block; } .champbar small, #champion .champbar .wr { color:#6b4a05; } .champbar small { font-size:.75rem; }
   .champend { flex:none; padding:7px 14px; border-radius:99px; background:#17254a; color:#fff; font-size:.8rem; font-weight:700; }
-  @media (max-width:360px) { .champbar svg { display:none; } }
+  @media (max-width:360px) { .champmain > svg { display:none; } #champion .champmain { gap:6px; padding-left:12px; padding-right:0; } .champend { padding:6px 10px; } .champbar b { font-size:.92rem; } #champion .champbar .info { width:34px; } }
+  /* Infoknop en uitlegvenster */
+  button.info, #champion button.info { display:grid; flex:none; place-items:center; width:40px; min-height:40px; padding:0; border:0; border-radius:50%; background:none; color:inherit; }
+  .info svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+  .champtitle > span { flex:1; min-width:0; } .champtitle .info { align-self:flex-start; margin:-6px -8px 0 0; }
+  .champhead { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; } .champhead h2 { margin:0; } .champhead .info { color:var(--muted); }
+  #champInfo { width:min(360px, calc(100% - 24px)); max-height:calc(100% - 32px); overflow:auto; padding:18px; border:1px solid var(--line); border-radius:22px; background:var(--card); color:var(--text); box-shadow:0 20px 60px rgba(0,0,0,.45); font-size:.9rem; }
+  #champInfo::backdrop { background:rgba(5,11,23,.65); }
+  #champInfo h2 { margin:0 0 8px; font-size:1.15rem; font-weight:700; color:var(--text); } #champInfo p { margin:0 0 10px; }
+  #champInfo table { width:100%; margin:0 0 12px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  #champInfo th, #champInfo td { padding:5px 4px; border-bottom:1px solid var(--line); text-align:right; font-weight:600; }
+  #champInfo tr > :first-child { text-align:left; font-weight:500; } #champInfo thead th { color:var(--muted); font-size:.75rem; white-space:nowrap; }
+  #champInfo tfoot > tr > * { border-bottom:0; font-weight:700; }
+  #champInfo > button { width:100%; border:0; border-radius:99px; background:#5a70ea; color:#fff; font-weight:600; }
   .champcard > p.perround { margin:0 0 4px; font-weight:600; }
   .rounds { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; list-style:none; margin:0 0 12px; padding:0; text-align:center; }
   .rounds li { padding:5px 0; border-radius:10px; background:rgba(255,255,255,.65); line-height:1.2; } .rounds small { color:#6b4a05; font-size:.7rem; } .rounds b { display:block; }
@@ -313,6 +327,7 @@
     <div id="results"></div>
   </section>
   </div>
+  <div id="champInfo" popover role="dialog" aria-label="Uitleg kampioenspunten"></div>
 </main>
 
 <script type="module">
@@ -604,15 +619,31 @@ function prizes() {
     <ul class="rounds">${Object.entries(CHAMPION.perRound).map(([k, n]) => `<li title="${ROUNDS[k].name}"><small>${SHORT_ROUNDS[k]}</small><b>${n}</b></li>`).join("")}</ul>`;
 }
 
+// Uitleg achter de infoknop (opent en sluit met de popover van de browser)
+const INFO_BUTTON = `<button type="button" class="info" popovertarget="champInfo" aria-label="Uitleg kampioenspunten"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg></button>`;
+function champInfo() {
+  const steps = Object.entries(CHAMPION.perRound), sum = list => list.reduce((total, [, n]) => total + n, 0), f = CHAMPION.outsiderFactor;
+  const top = RANKING.split(";").slice(0, CHAMPION.top).map(r => r.slice(r.indexOf(" ") + 1));
+  const row = (label, n) => `<tr><th scope="row">${label}</th><td>${n}</td><td>${n * f}</td></tr>`;
+  return `<h2>Zo werkt de wereldkampioen</h2>
+    <p>Kies één darter. <b>Elke partij die hij wint</b>, levert jou punten op, bovenop je wedstrijdpunten.</p>
+    <table><thead><tr><th scope="col">Hij wint</th><th scope="col">Top ${CHAMPION.top}</th><th scope="col">Daarbuiten</th></tr></thead>
+    <tbody>${steps.map(([k, n]) => row(ROUNDS[k].name, n)).join("")}</tbody><tfoot>${row("Wereldkampioen, totaal", sum(steps))}</tfoot></table>
+    <p><b>Voorbeeld:</b> je darter wint drie partijen en verliest in de ${ROUNDS[steps[3][0]].name}. Je houdt ${sum(steps.slice(0, 3))} punten, of ${sum(steps.slice(0, 3)) * f} als hij buiten de top ${CHAMPION.top} staat.</p>
+    <p><b>Top ${CHAMPION.top}</b> van de wereldranglijst: ${top.map(esc).join(", ")}.</p>
+    <p>Kiezen of wijzigen kan tot ${shortDate(championDeadline())} ${timeOf(championDeadline())}.</p>
+    <button type="button" popovertarget="champInfo" popovertargetaction="hide">Duidelijk</button>`;
+}
+
 // Kaart bovenaan de wedstrijden, zolang er nog gekozen kan worden
 function championCard() {
   if (championClosed()) { $("champion").innerHTML = ""; return; }
   const pick = championOf(me), until = championDeadline(), list = candidates();
   const date = new Date(until).toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
   if (!choosing) {
-    const text = pick ? `<small>Jouw wereldkampioen · max ${worth(pick)} pt</small><b>${ranked(pick)}</b>`
+    const text = pick ? `<small>Jouw kampioen · max ${worth(pick)} pt</small><b>${ranked(pick)}</b>`
       : `<b>Wereldkampioen?</b><small>Punten per gewonnen partij</small>`;
-    $("champion").innerHTML = `<button type="button" class="champbar" data-champion-toggle>${TROPHY}<span>${text}</span><span class="champend">${pick ? "Wijzig" : "Kies"}</span></button>`;
+    $("champion").innerHTML = `<div class="champbar"><button type="button" class="champmain" data-champion-toggle>${TROPHY}<span>${text}</span><span class="champend">${pick ? "Wijzig" : "Kies"}</span></button>${INFO_BUTTON}</div>`;
     return;
   }
   const others = PLAYERS.filter(p => p !== me && championOf(p));
@@ -622,7 +653,7 @@ function championCard() {
     ${rest.map(n => `<option value="${esc(n)}" ${n === pick ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
     <div class="champpick"><small>${pick ? `Nu gekozen: ${esc(pick)}` : "Nog niets gekozen"}</small><button type="button" data-champion-toggle>Sluiten</button></div>`;
   $("champion").innerHTML = `<div class="champcard"><div class="champtitle">${TROPHY}<span><strong>${pick ? "Jouw wereldkampioen" : "Wie wordt wereldkampioen?"}</strong>
-    <small>Kiezen kan tot ${date} ${timeOf(until)} · nog ${countdown(until)}</small></span></div>${body}
+    <small>Kiezen kan tot ${date} ${timeOf(until)} · nog ${countdown(until)}</small></span>${INFO_BUTTON}</div>${body}
     <p>${others.length ? `Al gekozen: ${others.map(esc).join(", ")}` : "Nog niemand anders heeft gekozen"}</p></div>`;
 }
 
@@ -638,8 +669,7 @@ function championList(done) {
     const pill = !visible || !(bonus || out) ? "" : `<span class="pill ${bonus ? "gold" : "closed"}">+${bonus} pt</span>`;
     return `<li class="${out ? "out" : ""}">${avatar(name, "mini")}<span><b>${esc(name)}</b>${text}</span>${pill}</li>`;
   }).join("");
-  const steps = Object.values(CHAMPION.perRound).join(" · ");
-  return `<h2>Wereldkampioen</h2><p class="note">Elke gewonnen partij van je darter telt: ${steps} pt van 1e ronde tot finale. Buiten de top ${CHAMPION.top} dubbel.</p><ul class="champs">${rows}</ul>`;
+  return `<div class="champhead"><h2>Wereldkampioen</h2>${INFO_BUTTON}</div><p class="note">Elke gewonnen partij van je darter levert punten op.</p><ul class="champs">${rows}</ul>`;
 }
 
 // Zelfde ronde en dezelfde twee darters = dezelfde wedstrijd
@@ -975,6 +1005,7 @@ $("bgVideo").addEventListener("loadeddata", () => { $("bgVideo").hidden = false;
 // ---------- Acties ----------
 $("players").insertAdjacentHTML("beforeend", PLAYERS.map((p, i) =>
   `<label><input type="radio" name="loginName" value="${esc(p)}" ${i ? "" : "checked"}>${avatar(p, "face")}${esc(p)}</label>`).join(""));
+$("champInfo").innerHTML = champInfo();
 $("round").innerHTML = Object.entries(ROUNDS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
 
 const store = await createStore().catch(e => { showBanner("Verbinden mislukt: " + e.message); throw e; });
