@@ -99,15 +99,20 @@
   .prizes span { padding:8px 4px; border-radius:14px; background:rgba(255,255,255,.65); font-size:.8rem; line-height:1.25; }
   .prizes b { display:block; font-size:1.5rem; }
   #champion button { font:inherit; cursor:pointer; }
-  .champmain { width:100%; padding:13px; border:0; border-radius:14px; background:#17254a; color:#fff; font-weight:700 !important; }
   .champgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
   .champgrid button { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:10px; border:2px solid transparent; border-radius:14px; background:#fff; color:var(--text); text-align:left; font-size:.88rem; font-weight:600; line-height:1.25; }
   .champgrid button.on { border-color:#17254a; background:#fffaf0; }
   .champgrid small { color:#8a5d00; font-weight:700; }
   #champion select { width:100%; margin:0; padding:12px; border:0; border-radius:14px; background:#fff; color:var(--text); font:inherit; }
   .champpick { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:10px 12px; border-radius:14px; background:#fff; color:var(--text); }
-  .champpick b { display:block; } .champpick small { color:var(--muted); }
+  .champpick small { color:var(--muted); }
   .champpick button { flex:none; padding:8px 12px; border:0; border-radius:99px; background:#17254a; color:#fff; font-size:.8rem !important; font-weight:600 !important; }
+  #champion .champbar { display:flex; align-items:center; gap:12px; width:100%; min-height:58px; margin-bottom:8px; padding:8px 12px 8px 14px; border:0; border-radius:16px; background:linear-gradient(135deg, #ffe08a, #f2b53a); color:#3d2a00; text-align:left; line-height:1.3; }
+  .champbar svg { flex:none; width:26px; height:26px; fill:#7a5200; }
+  .champbar > span:first-of-type { flex:1; min-width:0; }
+  .champbar b { display:block; } .champbar small, #champion .champbar .wr { color:#6b4a05; } .champbar small { font-size:.75rem; }
+  .champend { flex:none; padding:7px 14px; border-radius:99px; background:#17254a; color:#fff; font-size:.8rem; font-weight:700; }
+  @media (max-width:360px) { .champbar svg { display:none; } }
   .champcard > p { margin:10px 0 0; font-size:.8rem; color:#5c3f00; }
   .champs { list-style:none; margin:0; padding:0; }
   .champs li { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
@@ -131,9 +136,9 @@
   .flag { display:inline-block; width:20px; height:15px; margin-right:7px; border-radius:3px; box-shadow:0 0 0 1px rgba(23,57,95,.18); vertical-align:-1px; object-fit:cover; }
   .wr { color:#a3afc2; font-weight:400; font-size:.8em; }
   /* Deadline: kaart bovenaan en regel per sessie */
-  #next { display:block; width:100%; text-align:left; margin-bottom:6px; padding:16px 18px; border:0; border-radius:22px; color:#fff;
-          background:radial-gradient(circle at 92% 50%, transparent 0 10px, #e0393e 11px 17px, #f3ead7 18px 28px, #1f8a55 29px 35px, #13233f 36px 54px, transparent 55px), linear-gradient(135deg, #0b1730, #25406e); }
-  #next small { color:#b9c7e4; } #next strong { display:block; font-size:1.9rem; line-height:1.25; font-variant-numeric:tabular-nums; }
+  #next { display:block; width:100%; min-height:58px; text-align:left; margin-bottom:6px; padding:9px 60px 9px 14px; border:0; border-radius:16px; color:#fff; line-height:1.3;
+          background:radial-gradient(circle at calc(100% - 30px) 50%, transparent 0 4px, #e0393e 5px 8px, #f3ead7 9px 13px, #1f8a55 14px 17px, #13233f 18px 24px, transparent 25px), linear-gradient(135deg, #0b1730, #25406e); }
+  #next small { color:#b9c7e4; font-size:.75rem; } #next strong { display:block; font-size:1rem; font-variant-numeric:tabular-nums; }
   .lock { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:.8rem; color:var(--muted); }
   .pill.soon { background:#d9731a; color:#fff; } .pill.closed { background:#8693a8; color:#fff; }
   [data-until] { font-variant-numeric:tabular-nums; }
@@ -240,6 +245,7 @@
   :root[data-theme="dark"] .picks .mini { border-color:var(--bg); }
   :root[data-theme="dark"] .wr { color:#6b7a9e; }
   :root[data-theme="dark"] .flag { box-shadow:0 0 0 1px rgba(255,255,255,.22); }
+  :root[data-theme="dark"] #champion .flag { box-shadow:0 0 0 1px rgba(23,57,95,.3); } /* goud en wit: donkere rand */
   :root[data-theme="dark"] .bar { background:#2a3655; }
   :root[data-theme="dark"] .nopick { background:#4a5876; }
   :root[data-theme="dark"] :is(#next, .podium) { box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); }
@@ -576,19 +582,18 @@ function championCard() {
   if (championClosed()) { $("champion").innerHTML = ""; return; }
   const pick = championOf(me), until = championDeadline(), list = candidates();
   const date = new Date(until).toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
-  const others = PLAYERS.filter(p => p !== me && championOf(p));
-  let body;
-  if (choosing) {
-    const top = list.slice(0, 8), rest = list.slice(8).sort((a, b) => a.localeCompare(b));
-    body = prizes() + `<div class="champgrid">${top.map(n => `<button type="button" class="${n === pick ? "on" : ""}" data-champion="${esc(n)}"><span>${ranked(n)}</span><small>${worth(n)} pt</small></button>`).join("")}</div>
-      <select data-champion-other aria-label="Andere darter"><option value="">Andere darter (${CHAMPION.otherPoints} pt)…</option>
-      ${rest.map(n => `<option value="${esc(n)}" ${n === pick ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
-      <div class="champpick"><small>${pick ? `Nu gekozen: ${esc(pick)}` : "Nog niets gekozen"}</small><button type="button" data-champion-toggle>Sluiten</button></div>`;
-  } else if (pick) {
-    body = `<div class="champpick"><span><b>${ranked(pick)}</b><small>${worth(pick)} pt als hij wint</small></span><button type="button" data-champion-toggle>Wijzig</button></div>`;
-  } else {
-    body = prizes() + `<button type="button" class="champmain" data-champion-toggle>Kies jouw wereldkampioen</button>`;
+  if (!choosing) {
+    const text = pick ? `<small>Jouw wereldkampioen · ${worth(pick)} pt</small><b>${ranked(pick)}</b>`
+      : `<b>Wereldkampioen?</b><small>Littler ${CHAMPION.favouritePoints} pt · ander ${CHAMPION.otherPoints} pt</small>`;
+    $("champion").innerHTML = `<button type="button" class="champbar" data-champion-toggle>${TROPHY}<span>${text}</span><span class="champend">${pick ? "Wijzig" : "Kies"}</span></button>`;
+    return;
   }
+  const others = PLAYERS.filter(p => p !== me && championOf(p));
+  const top = list.slice(0, 8), rest = list.slice(8).sort((a, b) => a.localeCompare(b));
+  const body = prizes() + `<div class="champgrid">${top.map(n => `<button type="button" class="${n === pick ? "on" : ""}" data-champion="${esc(n)}"><span>${ranked(n)}</span><small>${worth(n)} pt</small></button>`).join("")}</div>
+    <select data-champion-other aria-label="Andere darter"><option value="">Andere darter (${CHAMPION.otherPoints} pt)…</option>
+    ${rest.map(n => `<option value="${esc(n)}" ${n === pick ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    <div class="champpick"><small>${pick ? `Nu gekozen: ${esc(pick)}` : "Nog niets gekozen"}</small><button type="button" data-champion-toggle>Sluiten</button></div>`;
   $("champion").innerHTML = `<div class="champcard"><div class="champtitle">${TROPHY}<span><strong>${pick ? "Jouw wereldkampioen" : "Wie wordt wereldkampioen?"}</strong>
     <small>Kiezen kan tot ${date} ${timeOf(until)} · nog ${countdown(until)}</small></span></div>${body}
     <p>${others.length ? `Al gekozen: ${others.map(esc).join(", ")}` : "Nog niemand anders heeft gekozen"}</p></div>`;
@@ -725,8 +730,8 @@ function nextDeadline(all) {
   const filled = session.filter(([id]) => predictionFor(id, me)).length, until = deadlineOf(first);
   const date = new Date(until).toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
   $("next").dataset.day = matchDay(first);
-  $("next").innerHTML = `<small>Volgende deadline over</small><strong>${countdown(until)}</strong>
-    <small>${date} om ${timeOf(until)} · jij: ${filled} van ${session.length} ingevuld</small>`;
+  $("next").innerHTML = `<strong>Deadline over ${countdown(until)}</strong>
+    <small>${date} ${timeOf(until)} · jij: ${filled} van ${session.length} ingevuld</small>`;
 }
 
 // Kop boven de lijst: datum met een badge voor wat nu voor jou telt
