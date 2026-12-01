@@ -1065,7 +1065,7 @@ function bracketTree(all) {
           const [a, b] = [below[2 * i], below[2 * i + 1]];
           const fits = m => a.field.has(plain(m.p1)) && b.field.has(plain(m.p2)) ? [m.p1, m.p2] : a.field.has(plain(m.p2)) && b.field.has(plain(m.p1)) ? [m.p2, m.p1] : null;
           const hit = played.find(([, m]) => fits(m))?.[1];
-          return { match: hit, players: hit ? fits(hit) : [a.winner, b.winner], options: [a.alive, b.alive], field: new Set([...a.field, ...b.field]) };
+          return { match: hit, players: hit ? fits(hit) : [a.winner, b.winner], from: [a.players, b.players], field: new Set([...a.field, ...b.field]) };
         })
       : drawPairs().map(pair => {
           const keys = pair.map(plain);
@@ -1075,21 +1075,14 @@ function bracketTree(all) {
           const players = !hit ? pair : swap ? [hit.p2, hit.p1] : [hit.p1, hit.p2];
           return { match: hit, players, field: new Set([...keys, ...players.map(plain)]) };
         });
-    for (const n of nodes) {
-      n.winner = n.match && hasResult(n.match) ? winnerOf(n.match) : null;
-      n.alive = n.winner ? [n.winner] : n.players.every(Boolean) ? n.players : n.players.flatMap((name, i) => name || n.options[i]); // wie hier nog kan winnen
-    }
+    for (const n of nodes) n.winner = n.match && hasResult(n.match) ? winnerOf(n.match) : null;
     tree[round] = below = nodes;
   }
   return tree;
 }
 
-// Nog onbekende plek: de twee die erom spelen, of de hoogst geplaatste darter die er nog kan komen
-function bracketHint(names = []) {
-  if (names.length === 2) return names.map(n => esc(n.split(" ").slice(1).join(" ") || n)).join(" / ");
-  const rank = n => rankOf.get(plain(n)) ?? Infinity, best = [...names].sort((a, b) => rank(a) - rank(b))[0];
-  return best && rank(best) < Infinity ? `o.a. ${esc(best.split(" ").slice(1).join(" "))}` : "Volgt";
-}
+// Nog onbekende plek: staan de twee die erom spelen vast, dan beide namen ("Littler / Kist")
+const bracketPair = pair => pair?.every(Boolean) ? pair.map(n => esc(n.split(" ").slice(1).join(" ") || n)).join(" / ") : "Volgt";
 
 // "Michael van Gerwen" wordt "M. van Gerwen" (of alleen de achternaam), met vlag en plaatsing
 function bracketName(name, short) {
@@ -1101,8 +1094,8 @@ function bracketName(name, short) {
 function bracketBox(node, short) {
   const m = node.match, done = m && hasResult(m);
   const lines = node.players.map((name, i) => {
-    // rechts staan de kandidaten er links al naast
-    if (!name) return `<span class="bline tba"><span>${short ? "Volgt" : bracketHint(node.options[i])}</span></span>`;
+    // rechts staan die twee er links al naast
+    if (!name) return `<span class="bline tba"><span>${short ? "Volgt" : bracketPair(node.from?.[i])}</span></span>`;
     const first = done && plain(name) === plain(m.p1), won = done && plain(name) === plain(node.winner);
     return `<span class="bline ${done ? won ? "won" : "lost" : ""}" title="${esc(name)}">${bracketName(name, short)}${done && !short ? `<b>${first ? m.s1 : m.s2}</b>` : ""}</span>`;
   });
@@ -1117,14 +1110,14 @@ function renderBracket(all) {
   const chips = keys.map(k => `<button type="button" data-bround="${k}" class="${k === round ? "active" : ""}" aria-pressed="${k === round}" aria-label="${ROUNDS[k].name}">${SHORT_ROUNDS[k]}</button>`).join("");
   const when = n => { const m = n.match; return !m || m.tbd || hasResult(m) ? "" : `<small>${fmt(m.start)}</small>`; };
   const box = (n, i) => `<div class="bbox" id="b-${round}-${i}">${when(n)}${bracketBox(n)}</div>`;
-  // vanaf 4 partijen per kwart een kopje, met de hoogst geplaatste darter uit dat deel
+  // vanaf 4 partijen per kwart een kopje
   const quarter = nodes.length >= 8 ? nodes.length / 4 : 0;
   let body = "";
   if (!next) {
     const champ = nodes[0].winner;
     body = `<div class="bfinal">${box(nodes[0], 0)}<div class="bchamp">${TROPHY}<small>Wereldkampioen</small><strong>${champ ? ranked(champ) : "Nog onbekend"}</strong></div></div>`;
   } else for (let i = 0; i < nodes.length; i += 2) {
-    if (quarter && i % quarter === 0) body += `<h2>Kwart ${i / quarter + 1} · ${esc(drawPairs()[i / quarter * 16][0].split(" ").slice(1).join(" "))}</h2>`;
+    if (quarter && i % quarter === 0) body += `<h2>Kwart ${i / quarter + 1}</h2>`;
     body += `<div class="bpair"><div class="bfrom">${box(nodes[i], i)}${box(nodes[i + 1], i + 1)}</div><div class="bjoin" aria-hidden="true"></div>
       <button type="button" class="bbox bnext" data-bround="${next}" data-bgo="${i / 2}" aria-label="Naar ${ROUNDS[next].name}">${bracketBox(tree[next][i / 2], true)}</button></div>`;
   }
