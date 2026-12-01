@@ -113,6 +113,9 @@
   .champbar b { display:block; } .champbar small, #champion .champbar .wr { color:#6b4a05; } .champbar small { font-size:.75rem; }
   .champend { flex:none; padding:7px 14px; border-radius:99px; background:#17254a; color:#fff; font-size:.8rem; font-weight:700; }
   @media (max-width:360px) { .champbar svg { display:none; } }
+  .champcard > p.perround { margin:0 0 4px; font-weight:600; }
+  .rounds { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; list-style:none; margin:0 0 12px; padding:0; text-align:center; }
+  .rounds li { padding:5px 0; border-radius:10px; background:rgba(255,255,255,.65); line-height:1.2; } .rounds small { color:#6b4a05; font-size:.7rem; } .rounds b { display:block; }
   .champcard > p { margin:10px 0 0; font-size:.8rem; color:#5c3f00; }
   .champs { list-style:none; margin:0; padding:0; }
   .champs li { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
@@ -228,6 +231,8 @@
   .rise .block { animation:rise .7s cubic-bezier(.2,.8,.3,1.15) both; transform-origin:bottom; }
   @keyframes rise { from { transform:scaleY(0); } to { transform:none; } }
   @media (prefers-reduced-motion:reduce) { .rise .block { animation:none; } }
+  .slot { margin:8px 0 14px; padding:14px; border:2px dashed var(--line); border-radius:16px; text-align:center; color:var(--muted); }
+  .slot b { display:block; color:var(--text); }
   /* Knop voor licht en donker */
   #themeToggle { display:grid; place-items:center; width:40px; min-height:40px; padding:0; border-radius:50%; color:var(--muted); }
   #themeToggle svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
@@ -320,7 +325,20 @@ const DEMO_PINS = { Joeri: "1111", Rick: "2222", Rianne: "3333", Tessa: "4444" }
 const POINTS = { winner: 5, exact: 8 };   // exact = 8 punten totaal, alleen winnaar = 5
 const LOCK_MINUTES = 15; // voorspellen sluit zoveel minuten vóór de sessie (ook aanpassen in firestore.rules)
 const TOURNAMENT_START = "2026-12-11T20:00:00+01:00"; // ook de deadline van de kampioensvraag (zie firestore.rules)
-const CHAMPION = { favourite: "Luke Littler", favouritePoints: 30, otherPoints: 50 }; // punten voor de juiste wereldkampioen
+// Wereldkampioen: je darter levert punten op voor elke partij die hij wint; een darter buiten de top 8 telt dubbel
+const CHAMPION = { perRound: { r1: 2, r2: 4, r3: 6, r4: 8, qf: 10, sf: 14, f: 16 }, top: 8, outsiderFactor: 2 };
+// Speelschema Alexandra Palace, Nederlandse tijd: [datum, starttijd, ronde, aantal wedstrijden]. Wie wanneer speelt, maakt de PDC apart bekend.
+const SESSIONS = [
+  ...["12-11 20:00", "12-12 13:30", "12-12 20:00", "12-13 13:30", "12-13 20:00", "12-14 20:00", "12-15 13:30", "12-15 20:00",
+      "12-16 13:30", "12-16 20:00", "12-17 13:30", "12-17 20:00", "12-18 13:30", "12-18 20:00", "12-19 13:30", "12-19 20:00"].map(t => [t, "r1", 4]),
+  ...["12-20 13:30", "12-20 20:00", "12-21 13:30", "12-21 20:00", "12-22 13:30", "12-22 20:00", "12-23 13:30", "12-23 20:00"].map(t => [t, "r2", 4]),
+  ...["12-27 13:30", "12-27 20:00", "12-28 13:30", "12-28 20:00", "12-29 13:30"].map(t => [t, "r3", 3]),
+  ["12-29 20:00", "r3", 1], ["12-29 20:00", "r4", 2], ["12-30 13:30", "r4", 3], ["12-30 20:00", "r4", 3],
+  ["01-01 13:30", "qf", 2], ["01-01 20:00", "qf", 2], ["01-02 20:30", "sf", 2], ["01-03 21:00", "f", 1]
+].map(([t, round, count]) => {
+  const [day, time] = t.split(" "), date = new Date(`${day.startsWith("12") ? 2026 : 2027}-${day}T${time}:00+01:00`);
+  return { start: date.toISOString(), time: date.getTime(), round, count };
+});
 const firebaseConfig = {
   apiKey: "AIzaSyCRxi8Wgi3dESBaxHvdt-AryqTAWgClst4",
   authDomain: "wk-darts-2027.firebaseapp.com",
@@ -348,6 +366,7 @@ const remember = {
 };
 let me = "";   // ingelogde speler
 let day = "";  // gekozen speeldag (jjjj-mm-dd)
+let daySettled = false; // pas vast zodra er wedstrijden zijn of je zelf een dag kiest
 let openId = ""; // uitgeklapte wedstrijd
 let choosing = false; // keuzelijst voor de wereldkampioen staat open
 let nextChange = Infinity;
@@ -557,12 +576,14 @@ function score(m, p) {
 const championDeadline = () => new Date(TOURNAMENT_START).getTime() - LOCK_MINUTES * 60000;
 const championClosed = () => Date.now() >= championDeadline();
 const championOf = name => state.champions[name]?.pick || "";
-const worth = pick => plain(pick) === plain(CHAMPION.favourite) ? CHAMPION.favouritePoints : CHAMPION.otherPoints;
+const factor = pick => rankOf.get(plain(pick)) <= CHAMPION.top ? 1 : CHAMPION.outsiderFactor;
+const worth = pick => factor(pick) * Object.values(CHAMPION.perRound).reduce((a, b) => a + b, 0); // het maximum: als hij wereldkampioen wordt
 const winnerOf = m => m.s1 > m.s2 ? m.p1 : m.p2;
-// Punten komen erbij zodra de uitslag van de finale is ingevuld
+// Punten uit de ingevulde uitslagen: elke partij die jouw darter wint
 function championBonus(done, name) {
-  const final = done.find(([, m]) => m.round === "f"), pick = championOf(name);
-  return final && pick && plain(winnerOf(final[1])) === plain(pick) ? worth(pick) : 0;
+  const pick = championOf(name);
+  if (!pick) return 0;
+  return done.filter(([, m]) => plain(winnerOf(m)) === plain(pick)).reduce((sum, [, m]) => sum + CHAMPION.perRound[m.round] * factor(pick), 0);
 }
 
 // Keuzelijst: de deelnemers uit ronde 1 zodra die compleet is, anders de wereldranglijst
@@ -574,8 +595,14 @@ function candidates() {
 }
 
 const TROPHY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h4v3a5 5 0 0 1-4.7 5A6 6 0 0 1 13 15.9V18h3l1 4H7l1-4h3v-2.1A6 6 0 0 1 6.700 12 5 5 0 0 1 2 7V4h4zm0 4H4v1a3 3 0 0 0 2 2.800zm12 0v3.800A3 3 0 0 0 20 7V6z"/></svg>`;
-const prizes = () => `<div class="prizes"><span><b>${CHAMPION.favouritePoints} pt</b>je kiest ${esc(CHAMPION.favourite)} en hij wint</span>
-  <span><b>${CHAMPION.otherPoints} pt</b>je kiest een andere darter en die wint</span></div>`;
+const SHORT_ROUNDS = { r1: "1e", r2: "2e", r3: "3e", r4: "4e", qf: "¼", sf: "½", f: "F" };
+function prizes() {
+  const max = Object.values(CHAMPION.perRound).reduce((a, b) => a + b, 0);
+  return `<div class="prizes"><span><b>${max} pt</b>top ${CHAMPION.top} wordt kampioen</span>
+    <span><b>${max * CHAMPION.outsiderFactor} pt</b>darter daarbuiten: alles dubbel</span></div>
+    <p class="perround">Punten per gewonnen partij (top ${CHAMPION.top})</p>
+    <ul class="rounds">${Object.entries(CHAMPION.perRound).map(([k, n]) => `<li title="${ROUNDS[k].name}"><small>${SHORT_ROUNDS[k]}</small><b>${n}</b></li>`).join("")}</ul>`;
+}
 
 // Kaart bovenaan de wedstrijden, zolang er nog gekozen kan worden
 function championCard() {
@@ -583,15 +610,15 @@ function championCard() {
   const pick = championOf(me), until = championDeadline(), list = candidates();
   const date = new Date(until).toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
   if (!choosing) {
-    const text = pick ? `<small>Jouw wereldkampioen · ${worth(pick)} pt</small><b>${ranked(pick)}</b>`
-      : `<b>Wereldkampioen?</b><small>Littler ${CHAMPION.favouritePoints} pt · ander ${CHAMPION.otherPoints} pt</small>`;
+    const text = pick ? `<small>Jouw wereldkampioen · max ${worth(pick)} pt</small><b>${ranked(pick)}</b>`
+      : `<b>Wereldkampioen?</b><small>Punten per gewonnen partij</small>`;
     $("champion").innerHTML = `<button type="button" class="champbar" data-champion-toggle>${TROPHY}<span>${text}</span><span class="champend">${pick ? "Wijzig" : "Kies"}</span></button>`;
     return;
   }
   const others = PLAYERS.filter(p => p !== me && championOf(p));
   const top = list.slice(0, 8), rest = list.slice(8).sort((a, b) => a.localeCompare(b));
-  const body = prizes() + `<div class="champgrid">${top.map(n => `<button type="button" class="${n === pick ? "on" : ""}" data-champion="${esc(n)}"><span>${ranked(n)}</span><small>${worth(n)} pt</small></button>`).join("")}</div>
-    <select data-champion-other aria-label="Andere darter"><option value="">Andere darter (${CHAMPION.otherPoints} pt)…</option>
+  const body = prizes() + `<div class="champgrid">${top.map(n => `<button type="button" class="${n === pick ? "on" : ""}" data-champion="${esc(n)}"><span>${ranked(n)}</span><small>max ${worth(n)} pt</small></button>`).join("")}</div>
+    <select data-champion-other aria-label="Andere darter"><option value="">Andere darter (max ${worth(rest[0] || "")} pt)…</option>
     ${rest.map(n => `<option value="${esc(n)}" ${n === pick ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
     <div class="champpick"><small>${pick ? `Nu gekozen: ${esc(pick)}` : "Nog niets gekozen"}</small><button type="button" data-champion-toggle>Sluiten</button></div>`;
   $("champion").innerHTML = `<div class="champcard"><div class="champtitle">${TROPHY}<span><strong>${pick ? "Jouw wereldkampioen" : "Wie wordt wereldkampioen?"}</strong>
@@ -605,12 +632,14 @@ function championList(done) {
   const rows = PLAYERS.map(name => {
     const pick = championOf(name), visible = pick && (closed || name === me);
     const out = visible && done.some(([, m]) => [m.p1, m.p2].some(n => plain(n) === plain(pick)) && plain(winnerOf(m)) !== plain(pick));
-    const bonus = championBonus(done, name);
-    const text = visible ? `<span class="choice">${ranked(pick)}</span>` : `<small>${pick ? "Heeft gekozen" : closed ? "Geen keuze" : "Nog niet gekozen"}</small>`;
-    const pill = !visible ? "" : bonus ? `<span class="pill gold">+${bonus} pt</span>` : out || final ? `<span class="pill closed">Uitgeschakeld</span>` : `<span class="pill">${worth(pick)} pt</span>`;
+    const bonus = championBonus(done, name), won = visible && final && plain(winnerOf(final[1])) === plain(pick);
+    const status = won ? "Wereldkampioen!" : out ? "Uitgeschakeld" : final ? "Niet gewonnen" : bonus ? "Nog in de race" : `Max ${visible ? worth(pick) : 0} pt`;
+    const text = visible ? `<span class="choice">${ranked(pick)}</span><small>${status}</small>` : `<small>${pick ? "Heeft gekozen" : closed ? "Geen keuze" : "Nog niet gekozen"}</small>`;
+    const pill = !visible || !(bonus || out) ? "" : `<span class="pill ${bonus ? "gold" : "closed"}">+${bonus} pt</span>`;
     return `<li class="${out ? "out" : ""}">${avatar(name, "mini")}<span><b>${esc(name)}</b>${text}</span>${pill}</li>`;
   }).join("");
-  return `<h2>Wereldkampioen</h2><p class="note">Juiste winnaar: ${esc(CHAMPION.favourite)} ${CHAMPION.favouritePoints} pt, iedere andere darter ${CHAMPION.otherPoints} pt.</p><ul class="champs">${rows}</ul>`;
+  const steps = Object.values(CHAMPION.perRound).join(" · ");
+  return `<h2>Wereldkampioen</h2><p class="note">Elke gewonnen partij van je darter telt: ${steps} pt van 1e ronde tot finale. Buiten de top ${CHAMPION.top} dubbel.</p><ul class="champs">${rows}</ul>`;
 }
 
 // Zelfde ronde en dezelfde twee darters = dezelfde wedstrijd
@@ -620,25 +649,34 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 // Zonder bekende tijd geldt voorlopig de start van het toernooi als deadline
 const match = (round, date, p1, p2, tbd) => ({ round, start: date.toISOString(), startMs: date.getTime(), tbd, p1, p2, s1: null, s2: null });
 
+// De demodata heeft eigen, verschoven datums: daar hoort het echte schema niet bij
+const sessions = () => Object.keys(state.matches).some(id => /^m\d{3}$/.test(id)) ? [] : SESSIONS;
+// Sessies van een dag waarin nog niet alle wedstrijden zijn ingedeeld
+const openSlots = (all, d) => sessions().filter(s => dayOf(s.start) === d).map(s => ({ ...s, tbd: false,
+  left: s.count - all.filter(([, m]) => !m.tbd && m.round === s.round && Date.parse(m.start) === s.time).length })).filter(s => s.left > 0);
+
 // ---------- Weergave ----------
 const dayOf = iso => new Date(iso).toLocaleDateString("sv-SE"); // lokale datum als jjjj-mm-dd
 const matchDay = m => m.tbd ? "later" : dayOf(m.start); // "later": dag en tijd zijn nog niet bekend
 
 function renderDays(all) {
-  const days = [...new Set(all.map(([, m]) => matchDay(m)))].sort(); // "later" komt achteraan
-  if (!days.includes(day)) {
-    const today = dayOf(new Date());
-    day = days.find(d => d >= today) || days.at(-1) || "";
+  const used = [...new Set(all.map(([, m]) => matchDay(m)))].sort(); // dagen met wedstrijden; "later" komt hier achteraan
+  const dated = [...new Set([...used.filter(d => d !== "later"), ...sessions().map(s => dayOf(s.start))])].sort();
+  const days = used.includes("later") ? ["later", ...dated] : dated; // nog in te delen staat vooraan
+  if (!daySettled || !days.includes(day)) { // wedstrijden komen later binnen dan de eerste keer tekenen
+    const today = dayOf(new Date()), pool = used.length ? used : days;
+    day = pool.find(d => d >= today) || pool.at(-1) || "";
+    daySettled = used.length > 0;
   }
-  const html = days.map((d, i) => {
+  const html = days.map(d => {
     const list = all.filter(([, m]) => matchDay(m) === d);
-    const done = list.every(([, m]) => hasResult(m));
+    const done = list.length > 0 && list.every(([, m]) => hasResult(m));
     // teller op de tab: hoeveel jij nog moet invullen, of een vinkje als alles erin staat
     const open = list.filter(([, m]) => !isClosed(m) && !hasResult(m));
     const todo = open.filter(([id]) => !predictionFor(id, me)).length;
     const dot = !open.length ? "" : todo ? `<i class="dot" aria-label="nog ${todo} in te vullen">${todo}</i>` : `<i class="dot full" aria-label="alles ingevuld">✓</i>`;
-    const label = d === "later" ? "Datum volgt" : new Date(d + "T12:00").toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
-    const sub = d === "later" ? `${list.length} wedstrijden` : `Dag ${i + 1}${done ? " ✓" : ""}`;
+    const label = d === "later" ? "Nog in te delen" : new Date(d + "T12:00").toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
+    const sub = d === "later" ? `${list.length} wedstrijden` : `Dag ${dated.indexOf(d) + 1}${done ? " ✓" : ""}`;
     return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}">${label}<small>${sub}</small>${dot}</button>`;
   }).join("");
   document.querySelectorAll(".days").forEach(bar => {
@@ -718,7 +756,7 @@ function roundHead(m, previous) {
   const until = deadlineOf(m);
   const pill = isClosed(m) ? `<span class="pill closed">Gesloten</span>`
     : `<span class="pill ${until - Date.now() < 3600000 ? "soon" : ""}">nog ${countdown(until)}</span>`;
-  return title + `<div class="lock"><span>${m.tbd ? `Dag en tijd volgen · open tot ${shortDate(until)} ${timeOf(until)}` : `Sessie ${timeOf(m.start)} · invullen tot ${timeOf(until)}`}</span>${pill}</div>`;
+  return title + `<div class="lock"><span>${m.tbd ? `Sessie volgt nog · open tot ${shortDate(until)} ${timeOf(until)}` : `Sessie ${timeOf(m.start)} · invullen tot ${timeOf(until)}`}</span>${pill}</div>`;
 }
 
 // Kaart bovenaan: de eerstvolgende deadline en hoeveel jij daarvan hebt ingevuld
@@ -739,10 +777,10 @@ function dayHead(list) {
   const todo = list.filter(([id, m]) => !isClosed(m) && !hasResult(m) && !predictionFor(id, me)).length;
   const done = list.filter(([, m]) => hasResult(m));
   const points = done.reduce((sum, [id, m]) => sum + score(m, predictionFor(id, me)), 0);
-  const [tone, text] = todo ? ["", `${todo} te voorspellen`]
+  const [tone, text] = !list.length ? ["closed", "Spelers volgen"] : todo ? ["", `${todo} te voorspellen`]
     : done.length ? [points ? "good" : "wrong", `${points ? "+" : ""}${points} pt`]
     : list.some(([, m]) => !isClosed(m)) ? ["good", "Alles ingevuld"] : ["closed", "Gesloten"];
-  const date = day === "later" ? "Dag en tijd volgen" : new Date(day + "T12:00").toLocaleDateString("nl-NL", { weekday:"long", day:"numeric", month:"long" });
+  const date = day === "later" ? "Sessie volgt nog" : new Date(day + "T12:00").toLocaleDateString("nl-NL", { weekday:"long", day:"numeric", month:"long" });
   return `<div class="dayhead"><span>${date}</span><span class="pill ${tone}">${text}</span></div>`;
 }
 
@@ -835,7 +873,7 @@ function renderStandings(done) {
   $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div>` +
     podium(table, leader > 0) +
     (done.length ? `<ol>${rows}</ol>
-      <div class="legend"><span><i class="pts-exact">${POINTS.exact}</i>Exact goed</span><span><i class="pts-winner">${POINTS.winner}</i>Winnaar goed</span><span><i class="pts-none">0</i>Mis</span><span><i class="nopick">–</i>Niet ingevuld</span></div>
+      <div class="legend"><span><i class="pts-exact">${POINTS.exact}</i>Exact goed</span><span><i class="pts-winner">${POINTS.winner}</i>Winnaar goed</span><span><i class="pts-none">0</i>Mis</span><span><i class="nopick">–</i>Niet ingevuld</span><span><i class="pts-champ">★</i>Kampioen</span></div>
       <p class="note">De rondjes zijn de laatste 5 wedstrijden, rechts de nieuwste.</p>${championList(done)}${progress(done)}`
     : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>${championList(done)}`);
 }
@@ -848,11 +886,16 @@ function render() {
   renderDays(all);
   nextDeadline(all);
   // eerstvolgende moment waarop iets sluit of begint
-  nextChange = Math.min(...[championDeadline(), ...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()])].filter(t => t > Date.now()));
+  nextChange = Math.min(...[championDeadline(), ...sessions().map(deadlineOf), ...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()])].filter(t => t > Date.now()));
   const shown = all.filter(([, m]) => matchDay(m) === day);
   $("drawBtn").hidden = drawPairs().every(([p1, p2]) => findMatch(all, "r1", p1, p2));
-  $("dayMatches").innerHTML = shown.length
-    ? dayHead(shown) + shown.map((entry, i) => roundHead(entry[1], shown[i - 1]?.[1]) + matchRow(entry)).join("")
+  // wedstrijden en nog lege plekken uit het speelschema, op starttijd en ronde
+  const order = Object.keys(ROUNDS);
+  const items = [...shown.map(entry => ({ m: entry[1], entry })), ...openSlots(all, day).map(slot => ({ m: slot }))]
+    .sort((a, b) => a.m.start.localeCompare(b.m.start) || order.indexOf(a.m.round) - order.indexOf(b.m.round) || !a.entry - !b.entry);
+  const slotRow = s => `<div class="slot"><b>${s.left} ${s.left === 1 ? "wedstrijd" : "wedstrijden"}</b><small>Wie er speelt volgt nog</small></div>`;
+  $("dayMatches").innerHTML = items.length
+    ? dayHead(shown) + items.map((it, i) => roundHead(it.m, items[i - 1]?.m) + (it.entry ? matchRow(it.entry) : slotRow(it.m))).join("")
     : `<p class="meta">Nog geen wedstrijden. ${esc(ADMIN)} voegt ze toe via Beheer.</p>`;
 
   renderStandings(done);
@@ -860,7 +903,7 @@ function render() {
   $("results").innerHTML = shown.map(([id, m]) => {
     const o = options(ROUNDS[m.round].sets);
     const current = hasResult(m) ? `${m.s1}-${m.s2}` : "";
-    return `<div class="card"><div class="meta"><span>${ROUNDS[m.round].name}</span><span>${m.tbd ? "Datum volgt" : fmt(m.start)}</span></div>
+    return `<div class="card"><div class="meta"><span>${ROUNDS[m.round].name}</span><span>${m.tbd ? "Sessie volgt nog" : fmt(m.start)}</span></div>
       <div>${ranked(m.p1)} - ${ranked(m.p2)}</div>
       <div class="row"><select data-result="${esc(id)}" aria-label="Uitslag"><option value="">Nog geen uitslag</option>
       ${[...o.left, ...o.right].map(([a, b]) => `<option ${current === `${a}-${b}` ? "selected" : ""}>${a}-${b}</option>`).join("")}</select>
@@ -891,7 +934,7 @@ function setUser(name) {
   $("userName").textContent = me;
   $("userAvatar").innerHTML = me ? avatar(me, "mini") : "";
   $("adminTab").hidden = me !== ADMIN;
-  day = openId = ""; choosing = false;
+  day = openId = ""; choosing = daySettled = false;
   showTab("matches");
   render();
 }
@@ -965,7 +1008,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.tab) showTab(b.dataset.tab);
-  if (b.dataset.day) { day = b.dataset.day; openId = ""; render(); }
+  if (b.dataset.day) { day = b.dataset.day; daySettled = true; openId = ""; render(); }
   if (b.dataset.open) {
     openId = openId === b.dataset.open ? "" : b.dataset.open;
     render();
