@@ -132,9 +132,10 @@
   .rounds li { padding:5px 0; border-radius:10px; background:rgba(255,255,255,.65); line-height:1.2; } .rounds small { color:#6b4a05; font-size:.7rem; } .rounds b { display:block; }
   .champcard > p { margin:10px 0 0; font-size:.8rem; color:#5c3f00; }
   .champs { list-style:none; margin:0; padding:0; }
-  .champs li { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
-  .champs li > span:nth-child(2) { min-width:0; } .champs b { display:block; font-weight:600; } .champs small { color:var(--muted); }
-  .champs .pill { flex:none; margin-left:auto; }
+  .champs li { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 0; border-bottom:1px solid var(--line); line-height:1.3; font-size:.92rem; }
+  .champs .who-picked { flex:1; min-width:0; font-weight:600; } .champs small { color:var(--muted); font-weight:400; white-space:nowrap; }
+  .champs .pill { flex:none; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .champs .out .choice { text-decoration:line-through; color:var(--muted); }
   .pill.gold, .pts-champ { background:#e09a14; color:#fff; }
   #drawBtn { width:100%; margin-bottom:14px; padding:14px; font-weight:700; }
@@ -664,12 +665,11 @@ function championList(done) {
     const pick = championOf(name), visible = pick && (closed || name === me);
     const out = visible && done.some(([, m]) => [m.p1, m.p2].some(n => plain(n) === plain(pick)) && plain(winnerOf(m)) !== plain(pick));
     const bonus = championBonus(done, name), won = visible && final && plain(winnerOf(final[1])) === plain(pick);
-    const status = won ? "Wereldkampioen!" : out ? "Uitgeschakeld" : final ? "Niet gewonnen" : bonus ? "Nog in de race" : `Max ${visible ? worth(pick) : 0} pt`;
-    const text = visible ? `<span class="choice">${ranked(pick)}</span><small>${status}</small>` : `<small>${pick ? "Heeft gekozen" : closed ? "Geen keuze" : "Nog niet gekozen"}</small>`;
-    const pill = !visible || !(bonus || out) ? "" : `<span class="pill ${bonus ? "gold" : "closed"}">+${bonus} pt</span>`;
-    return `<li class="${out ? "out" : ""}">${avatar(name, "mini")}<span><b>${esc(name)}</b>${text}</span>${pill}</li>`;
+    const text = visible ? `<span class="choice">${ranked(pick)}</span>` : `<small>${pick ? "Heeft gekozen" : closed ? "Geen keuze" : "Nog niet gekozen"}</small>`;
+    const end = !visible ? "" : bonus || out ? `<span class="pill ${bonus ? "gold" : "closed"}">${won ? "★ " : ""}+${bonus} pt</span>` : `<small>max ${worth(pick)} pt</small>`;
+    return `<li class="${out ? "out" : ""}" data-player="${esc(name)}" title="${esc(name)}${won ? ": wereldkampioen goed" : out ? ": uitgeschakeld" : ""}">${avatar(name, "mini")}<span class="who-picked"><span class="sr">${esc(name)}: </span>${text}</span>${end}</li>`;
   }).join("");
-  return `<div class="champhead"><h2>Wereldkampioen</h2>${INFO_BUTTON}</div><p class="note">Elke gewonnen partij van je darter levert punten op.</p><ul class="champs">${rows}</ul>`;
+  return `<div class="champhead"><h2>Wereldkampioen</h2>${INFO_BUTTON}</div><ul class="champs">${rows}</ul>`;
 }
 
 // Zelfde ronde en dezelfde twee darters = dezelfde wedstrijd
