@@ -136,7 +136,7 @@
   .brounds button.active { background:var(--blue); border-color:var(--blue); color:#fff; }
   .bhead { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 10px; margin:4px 0 8px; }
   .bhead small, .bcols { color:var(--muted); font-size:.8rem; }
-  .bcols, .bpair { display:grid; grid-template-columns:minmax(0, 1.7fr) 16px minmax(0, 1fr); }
+  .bcols, .bpair { display:grid; grid-template-columns:minmax(0, 1.3fr) 14px minmax(0, 1fr); }
   .bcols span:last-child { grid-column:3; }
   .bpair { align-items:center; margin:8px 0 14px; }
   .bfrom { display:grid; gap:8px; grid-auto-rows:1fr; }
@@ -148,7 +148,9 @@
   button.bnext { align-items:stretch; font-weight:400; text-align:left; line-height:1.4; }
   .bline { display:flex; align-items:center; gap:5px; min-height:22px; min-width:0; }
   .bline .flag { flex:none; width:16px; height:12px; margin:0; }
-  .bline > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bline > span { min-width:0; line-height:1.2; overflow-wrap:break-word; } /* lange namen lopen door op een tweede regel */
+  .bline + .bline { margin-top:3px; }
+  @media (max-width:360px) { .bbox { padding:6px; font-size:.76rem; } .bline { gap:4px; } .bnext .flag { display:none; } }
   .bline .wr { flex:none; font-size:.68rem; font-style:normal; }
   .bline b { margin-left:auto; padding-left:4px; font-variant-numeric:tabular-nums; }
   .bline.won { font-weight:700; } .bline.lost { color:var(--muted); font-weight:400; } .bline.lost .flag { opacity:.5; }
@@ -585,7 +587,8 @@ async function createStore() {
         remember.set(name); setUser(name);
       },
       async logout() { remember.set(""); setUser(""); },
-      async save(col, id, data) { state[col][id] = data; persist(); }
+      async save(col, id, data) { state[col][id] = data; persist(); },
+      async remove(col, id) { delete state[col][id]; persist(); }
     };
   }
   const base = "https://www.gstatic.com/firebasejs/11.0.2/";
@@ -608,7 +611,8 @@ async function createStore() {
   return {
     login: (name, pin) => authLib.signInWithEmailAndPassword(auth, email(name), pin + PASSWORD_SUFFIX),
     logout: () => authLib.signOut(auth),
-    save: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data)
+    save: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data),
+    remove: (col, id) => fs.deleteDoc(fs.doc(db, col, id))
   };
 }
 
@@ -775,7 +779,7 @@ function renderDays(all) {
     const todo = open.filter(([id]) => !predictionFor(id, me)).length;
     const dot = !open.length ? "" : todo ? `<i class="dot" aria-label="nog ${todo} in te vullen">${todo}</i>` : `<i class="dot full" aria-label="alles ingevuld">✓</i>`;
     const label = d === "later" ? "Nog in te delen" : new Date(d + "T12:00").toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
-    const sub = d === "later" ? `${list.length} wedstrijden` : `Dag ${dated.indexOf(d) + 1}${done ? " ✓" : ""}`;
+    const sub = d === "later" ? `${list.length} wedstrijd${list.length === 1 ? "" : "en"}` : `Dag ${dated.indexOf(d) + 1}${done ? " ✓" : ""}`;
     return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}">${label}<small>${sub}</small>${dot}</button>`;
   }).join("");
   document.querySelectorAll(".days").forEach(bar => {
@@ -1049,7 +1053,9 @@ function bracketTree(all) {
     const nodes = below
       ? Array.from({ length: below.length / 2 }, (_, i) => {
           const [a, b] = [below[2 * i], below[2 * i + 1]];
-          const fits = m => a.field.has(plain(m.p1)) && b.field.has(plain(m.p2)) ? [m.p1, m.p2] : a.field.has(plain(m.p2)) && b.field.has(plain(m.p1)) ? [m.p2, m.p1] : null;
+          // een partij hoort hier als de spelers uit de twee takken komen en niet botsen met wie er echt doorging
+          const from = (side, name) => side.winner ? plain(side.winner) === plain(name) : side.field.has(plain(name));
+          const fits = m => from(a, m.p1) && from(b, m.p2) ? [m.p1, m.p2] : from(a, m.p2) && from(b, m.p1) ? [m.p2, m.p1] : null;
           const hit = played.find(([, m]) => fits(m))?.[1];
           return { match: hit, players: hit ? fits(hit) : [a.winner, b.winner], from: [a.players, b.players], field: new Set([...a.field, ...b.field]) };
         })
@@ -1070,11 +1076,44 @@ function bracketTree(all) {
 // Nog onbekende plek: staan de twee die erom spelen vast, dan beide namen ("Littler / Kist")
 const bracketPair = pair => pair?.every(Boolean) ? pair.map(n => esc(n.split(" ").slice(1).join(" ") || n)).join(" / ") : "Volgt";
 
-// "Michael van Gerwen" wordt "M. van Gerwen" (of alleen de achternaam), met vlag en plaatsing
+// ---------- Volgende rondes ----------
+// Zodra van twee partijen de winnaar bekend is, maakt de app van de beheerder de volgende partij aan.
+// Voorlopige tijd: de eerste sessie van die ronde ná de twee partijen ervoor. Eerder kan hij niet zijn,
+// dus de voorspeldeadline valt nooit na de start. De namen zitten in het id: een gecorrigeerde uitslag geeft een nieuwe partij.
+const slotId = (round, i) => `${round}-${String(i + 1).padStart(2, "0")}-`;
+const autoId = (round, i, players) => slotId(round, i) + players.map(p => plain(p).replace(/[^a-z]+/g, "")).sort().join("-");
+function nextRound(all, round) {
+  const tree = bracketTree(all), keys = Object.keys(ROUNDS), below = tree[keys[keys.indexOf(round) - 1]];
+  const times = SESSIONS.filter(s => s.round === round).map(s => s.time), add = [], remove = [];
+  tree[round].forEach((_, i) => {
+    const feeders = [below[2 * i], below[2 * i + 1]];
+    if (!feeders.every(n => n.match)) return; // niets aanpassen zolang de partijen ervoor er niet zijn
+    const players = feeders.map(n => n.winner), id = players.every(Boolean) && autoId(round, i, players);
+    const slot = all.filter(([key]) => key.startsWith(slotId(round, i)));
+    // niet gespeelde partij met een speler die (toch) niet door is
+    for (const [key, m] of slot) if (key !== id && !hasResult(m)) remove.push(key);
+    if (!id || slot.some(([key]) => key === id) || findMatch(all, round, ...players)) return;
+    const after = Math.max(...feeders.map(n => Date.parse(n.match.start)));
+    add.push([id, match(round, new Date(times.find(t => t > after) ?? times.at(-1)), ...players, true)]);
+  });
+  return { add, remove };
+}
+let syncing = Promise.resolve();
+function syncRounds() {
+  syncing = syncing.then(async () => {
+    if (me !== ADMIN || !sessions().length) return; // demodata heeft een eigen programma
+    for (const round of Object.keys(ROUNDS).slice(1)) {
+      const { add, remove } = nextRound(Object.entries(state.matches), round);
+      for (const id of remove) await store.remove("matches", id);
+      for (const [id, data] of add) await store.save("matches", id, data);
+    }
+  }).catch(e => alert("Volgende ronde aanmaken mislukt: " + e.message));
+}
+
+// Volledige naam met vlag; links ook het plaatsingsnummer
 function bracketName(name, short) {
-  const [first, ...rest] = name.split(" "), land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
-  const label = !rest.length ? first : short ? rest.join(" ") : `${first[0]}. ${rest.join(" ")}`;
-  return `${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span>${esc(label)}</span>${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
+  const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
+  return `${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span>${esc(name)}</span>${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
 }
 
 function bracketBox(node, short) {
@@ -1117,6 +1156,7 @@ function showTab(tab) {
   for (const s of ["matches", "bracket", "standings", "admin"]) $(s).hidden = s !== tab;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (me) render(); // dagbalk goed zetten zodra het tabblad zichtbaar is
+  if (tab === "admin") syncRounds(); // inhalen wat eerder niet gelukt is
   $("standings").classList.toggle("rise", tab === "standings");
   clearTimeout(riseTimer);
   riseTimer = setTimeout(() => $("standings").classList.remove("rise"), 1000); // niet opnieuw afspelen bij elke verversing
@@ -1246,7 +1286,7 @@ document.addEventListener("change", e => {
   const id = e.target.dataset.result;
   if (!id) return;
   const [s1, s2] = e.target.value ? e.target.value.split("-").map(Number) : [null, null];
-  attempt(store.save("matches", id, { ...state.matches[id], s1, s2 }));
+  attempt(store.save("matches", id, { ...state.matches[id], s1, s2 }).then(syncRounds));
 });
 
 $("drawBtn").addEventListener("click", async () => {
