@@ -194,8 +194,13 @@
   .note { color:var(--muted); font-size:.8rem; }
   .nowrap { white-space:nowrap; }
   .dphoto { display:inline-block; width:22px; height:22px; margin-right:6px; border-radius:50%; object-fit:cover; object-position:center top; vertical-align:-6px; box-shadow:0 0 0 1px rgba(23,57,95,.18); }
-  .bline .dphoto { flex:none; width:20px; height:20px; margin:0; vertical-align:baseline; }
-  .bnext .dphoto { display:none; }
+  .dphoto { display:none; } /* foto's alleen bij de wedstrijden; elders blijft de vlag */
+  .item .dphoto { display:inline-block; width:44px; height:44px; margin-right:12px; vertical-align:middle; }
+  .item .dphoto + .flag { display:none; } /* met foto geen vlag; valt de foto weg, dan staat de vlag er weer */
+  .item b + b, .item .line + .line { margin-top:12px; } /* lucht tussen de twee darters */
+  .item .dphoto:last-of-type { margin-bottom:0; }
+  .item span > small { display:block; margin-top:10px; } /* lucht tussen de laatste foto en "Voorspeld" */
+  @media (max-width:360px) { .item .dphoto { width:38px; height:38px; margin-right:9px; } }
   .flag { display:inline-block; width:20px; height:15px; margin-right:7px; border-radius:3px; box-shadow:0 0 0 1px rgba(23,57,95,.18); vertical-align:-1px; object-fit:cover; }
   .wr { color:#a3afc2; font-weight:400; font-size:.8em; }
   /* Deadline: kaart bovenaan en regel per sessie */
@@ -1118,7 +1123,7 @@ function syncRounds() {
 // Volledige naam met vlag; links ook het plaatsingsnummer
 function bracketName(name, short) {
   const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
-  return `${photoOf(name).replace('width="22" height="22"', 'width="20" height="20"')}${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span>${esc(name)}</span>${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
+  return `${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span>${esc(name)}</span>${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
 }
 
 function bracketBox(node, short) {
