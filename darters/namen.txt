@@ -1,4 +1,4 @@
-Zet hier een foto per darter, met precies deze bestandsnaam (.jpg, liefst vierkant, minstens 100x100 px).
+Zet hier een foto per darter, met precies deze bestandsnaam (.jpg of .png, liefst vierkant, minstens 100x100 px).
 Darters zonder foto blijven gewoon werken.
 
 luke-littler.jpg   <- Luke Littler

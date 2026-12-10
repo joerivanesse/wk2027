@@ -489,8 +489,8 @@ const COUNTRIES = [
   ["za", "Zuid-Afrika", "Rudie van Staden"],
 ];
 const countryOf = new Map(COUNTRIES.flatMap(([code, label, names]) => names.split(";").map(name => [plain(name), { code, label }])));
-// Foto's staan in de map darters/ als voornaam-achternaam.jpg (kleine letters, zonder accenten); ontbreekt er een, dan blijft het bij de vlag
-const photoOf = name => `<img class="dphoto" src="darters/${plain(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.jpg" alt="" width="22" height="22" onerror="this.remove()">`;
+// Foto's staan in de map darters/ als voornaam-achternaam.jpg of .png (kleine letters, zonder accenten); ontbreekt er een, dan blijft het bij de vlag
+const photoOf = name => `<img class="dphoto" src="darters/${plain(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.jpg" alt="" width="22" height="22" onerror="if (this.src.endsWith('.jpg')) this.src = this.src.replace('.jpg', '.png'); else this.remove()">`;
 const SEEDS = 32; // alleen de geplaatste spelers krijgen een nummer achter hun naam
 // Naam met vlag ervoor en plaatsingsnummer erachter; onbekende spelers krijgen geen vlag
 const ranked = name => {
