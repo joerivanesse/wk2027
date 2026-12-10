@@ -208,6 +208,8 @@
           background:radial-gradient(circle at calc(100% - 30px) 50%, transparent 0 4px, #e0393e 5px 8px, #f3ead7 9px 13px, #1f8a55 14px 17px, #13233f 18px 24px, transparent 25px), linear-gradient(135deg, #0b1730, #25406e); }
   #next small { color:#b9c7e4; font-size:.75rem; } #next strong { display:block; font-size:1rem; font-variant-numeric:tabular-nums; }
   .lock { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:.8rem; color:var(--muted); }
+  .lock .pill { background:#e8791d; } .lock .pill.soon { background:#d6431f; } /* deadline oranje; bijna dicht roodoranje */
+  .all-in { color:#2f9461; font-weight:700; }
   .pill.soon { background:#d9731a; color:#fff; } .pill.closed { background:#8693a8; color:#fff; }
   [data-until] { font-variant-numeric:tabular-nums; }
 
@@ -312,6 +314,7 @@
   :root[data-theme="dark"] nav { border-top:1px solid var(--line); }
   :root[data-theme="dark"] .side.empty { background:#33240f; color:#ffb25c; }
   :root[data-theme="dark"] .side.empty small { color:#ffb25c; }
+  :root[data-theme="dark"] .all-in { color:#4cc58a; }
   :root[data-theme="dark"] .picks .mini { border-color:var(--bg); }
   :root[data-theme="dark"] .wr { color:#6b7a9e; }
   :root[data-theme="dark"] .flag { box-shadow:0 0 0 1px rgba(255,255,255,.22); }
@@ -811,7 +814,7 @@ function matchRow([id, m]) {
   const round = ROUNDS[m.round], mine = predictionFor(id, me), pts = score(m, mine);
   const tip = mine ? `${mine.s1}-${mine.s2}` : "";
   const voted = PLAYERS.filter(p => predictionFor(id, p));
-  const sub = open ? (voted.length ? "Voorspeld: " + voted.map(esc).join(", ") : "Nog niemand heeft voorspeld")
+  const sub = open ? (voted.length === PLAYERS.length ? `<span class="all-in">Iedereen heeft deze wedstrijd voorspeld</span>` : voted.length ? "Voorspeld: " + voted.map(esc).join(", ") : "Nog niemand heeft voorspeld")
                    : (tip ? "Jouw voorspelling: " + tip : "Geen voorspelling van jou");
   const value = done ? `${m.s1}-${m.s2}` : tip || (open ? "Kies" : "–");
   const tone = done ? "badge " + (pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none") : open ? "badge " + (mine ? "filled" : "empty") : "muted";
