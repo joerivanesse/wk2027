@@ -1,0 +1,131 @@
+Zet hier een foto per darter, met precies deze bestandsnaam (.jpg, liefst vierkant, minstens 100x100 px).
+Darters zonder foto blijven gewoon werken.
+
+luke-littler.jpg   <- Luke Littler
+christian-kist.jpg   <- Christian Kist
+maik-kuivenhoven.jpg   <- Maik Kuivenhoven
+adam-sevada.jpg   <- Adam Sevada
+joe-cullen.jpg   <- Joe Cullen
+tommy-morris.jpg   <- Tommy Morris
+scott-williams.jpg   <- Scott Williams
+jeffrey-de-zwaan.jpg   <- Jeffrey de Zwaan
+chris-dobey.jpg   <- Chris Dobey
+cor-dekker.jpg   <- Cor Dekker
+ian-white.jpg   <- Ian White
+kam-weng-cheng.jpg   <- Kam Weng Cheng
+kevin-doets.jpg   <- Kevin Doets
+dawid-herberg.jpg   <- Dawid Herberg
+connor-scutt.jpg   <- Connor Scutt
+carl-wilson.jpg   <- Carl Wilson
+james-wade.jpg   <- James Wade
+beau-greaves.jpg   <- Beau Greaves
+gabriel-clemens.jpg   <- Gabriel Clemens
+mal-cuming.jpg   <- Mal Cuming
+cameron-menzies.jpg   <- Cameron Menzies
+jack-drayton.jpg   <- Jack Drayton
+jeffrey-de-graaf.jpg   <- Jeffrey de Graaf
+david-fidler.jpg   <- David Fidler
+nathan-aspinall.jpg   <- Nathan Aspinall
+jimmy-van-schie.jpg   <- Jimmy van Schie
+callan-rydz.jpg   <- Callan Rydz
+kaya-baysal.jpg   <- Kaya Baysal
+rob-cross.jpg   <- Rob Cross
+derek-coulson.jpg   <- Derek Coulson
+ricardo-pietreczko.jpg   <- Ricardo Pietreczko
+daniel-klose.jpg   <- Daniel Klose
+luke-humphries.jpg   <- Luke Humphries
+owen-bates.jpg   <- Owen Bates
+bradley-brooks.jpg   <- Bradley Brooks
+paul-krohne.jpg   <- Paul Krohne
+william-o-connor.jpg   <- William O'Connor
+lihao-wen.jpg   <- Lihao Wen
+ritchie-edhouse.jpg   <- Ritchie Edhouse
+darius-labanauskas.jpg   <- Darius Labanauskas
+josh-rock.jpg   <- Josh Rock
+adam-gawlas.jpg   <- Adam Gawlas
+james-hurrell.jpg   <- James Hurrell
+charlie-manby.jpg   <- Charlie Manby
+jermaine-wattimena.jpg   <- Jermaine Wattimena
+jesus-salate.jpg   <- Jesús Salate
+ricky-evans.jpg   <- Ricky Evans
+darryl-pilgrim.jpg   <- Darryl Pilgrim
+jonny-clayton.jpg   <- Jonny Clayton
+joe-hunt.jpg   <- Joe Hunt
+cristo-reyes.jpg   <- Cristo Reyes
+archie-self.jpg   <- Archie Self
+andrew-gilding.jpg   <- Andrew Gilding
+lok-yin-lee.jpg   <- Lok Yin Lee
+kim-huybrechts.jpg   <- Kim Huybrechts
+haruki-muramatsu.jpg   <- Haruki Muramatsu
+martin-schindler.jpg   <- Martin Schindler
+mario-vandenbogaerde.jpg   <- Mario Vandenbogaerde
+karel-sedlacek.jpg   <- Karel Sedlacek
+david-munyua.jpg   <- David Munyua
+krzysztof-ratajski.jpg   <- Krzysztof Ratajski
+jim-long.jpg   <- Jim Long
+sebastian-bialecki.jpg   <- Sebastian Bialecki
+christian-perez.jpg   <- Christian Perez
+gian-van-veen.jpg   <- Gian van Veen
+fred-krueger.jpg   <- Fred Krueger
+peter-wright.jpg   <- Peter Wright
+henry-coates.jpg   <- Henry Coates
+daryl-gurney.jpg   <- Daryl Gurney
+andras-borbely.jpg   <- András Borbély
+mensur-suljovic.jpg   <- Mensur Suljovic
+stef-kosters.jpg   <- Stef Kosters
+danny-noppert.jpg   <- Danny Noppert
+brayden-hall.jpg   <- Brayden Hall
+justin-hood.jpg   <- Justin Hood
+daniel-larsson.jpg   <- Daniel Larsson
+gary-anderson.jpg   <- Gary Anderson
+jurjen-van-der-velde.jpg   <- Jurjen van der Velde
+michael-smith.jpg   <- Michael Smith
+brody-klinge.jpg   <- Brody Klinge
+ross-smith.jpg   <- Ross Smith
+rusty-jake-rodriguez.jpg   <- Rusty-Jake Rodriguez
+rob-owen.jpg   <- Rob Owen
+david-cameron.jpg   <- David Cameron
+niels-zonneveld.jpg   <- Niels Zonneveld
+gary-mawson.jpg   <- Gary Mawson
+madars-razma.jpg   <- Madars Razma
+paolo-nebrida.jpg   <- Paolo Nebrida
+stephen-bunting.jpg   <- Stephen Bunting
+motomu-sakai.jpg   <- Motomu Sakai
+lukas-wenig.jpg   <- Lukas Wenig
+vicky-pruim.jpg   <- Vicky Pruim
+dirk-van-duijvenbode.jpg   <- Dirk van Duijvenbode
+rudie-van-staden.jpg   <- Rudie van Staden
+raymond-van-barneveld.jpg   <- Raymond van Barneveld
+gemma-hayter.jpg   <- Gemma Hayter
+gerwyn-price.jpg   <- Gerwyn Price
+raymond-smith.jpg   <- Raymond Smith
+alan-soutar.jpg   <- Alan Soutar
+alexander-merkx.jpg   <- Alexander Merkx
+niko-springer.jpg   <- Niko Springer
+tom-bissell.jpg   <- Tom Bissell
+brendan-dolan.jpg   <- Brendan Dolan
+ryuta-arihara.jpg   <- Ryuta Arihara
+ryan-searle.jpg   <- Ryan Searle
+tom-sykes.jpg   <- Tom Sykes
+mickey-mansell.jpg   <- Mickey Mansell
+cam-crabtree.jpg   <- Cam Crabtree
+luke-woodhouse.jpg   <- Luke Woodhouse
+ben-robb.jpg   <- Ben Robb
+richard-veenstra.jpg   <- Richard Veenstra
+man-lok-leung.jpg   <- Man Lok Leung
+michael-van-gerwen.jpg   <- Michael van Gerwen
+jose-marques.jpg   <- José Marques
+keane-barry.jpg   <- Keane Barry
+fallon-sherrock.jpg   <- Fallon Sherrock
+ryan-joyce.jpg   <- Ryan Joyce
+leon-weber.jpg   <- Leon Weber
+mike-de-decker.jpg   <- Mike De Decker
+nitin-kumar.jpg   <- Nitin Kumar
+wessel-nijman.jpg   <- Wessel Nijman
+jamai-van-den-herik.jpg   <- Jamai van den Herik
+max-hopp.jpg   <- Max Hopp
+greg-ritchie.jpg   <- Greg Ritchie
+damon-heta.jpg   <- Damon Heta
+anton-ostlund.jpg   <- Anton Östlund
+dave-chisnall.jpg   <- Dave Chisnall
+lisa-ashton.jpg   <- Lisa Ashton
