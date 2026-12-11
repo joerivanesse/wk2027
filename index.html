@@ -1145,7 +1145,7 @@ function syncRounds() {
 // Volledige naam met vlag; links ook het plaatsingsnummer
 function bracketName(name, short) {
   const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
-  return `${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span${isPicked(name) ? ' class="champname"' : ""}>${esc(name)}</span>${isPicked(name) ? CROWN : ""}${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
+  return `${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span>${isPicked(name) ? `<span class="champname">${esc(name)}</span>${CROWN}` : esc(name)}</span>${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
 }
 
 function bracketBox(node, short) {
