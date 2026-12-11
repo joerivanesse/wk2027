@@ -209,7 +209,8 @@
   #next small { color:#b9c7e4; font-size:.75rem; } #next strong { display:block; font-size:1rem; font-variant-numeric:tabular-nums; }
   .lock { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:.8rem; color:var(--muted); }
   .lock .pill { background:#e8791d; } .lock .pill.soon { background:#d6431f; } /* deadline oranje; bijna dicht roodoranje */
-  .all-in { color:#2f9461; font-weight:700; }
+  .pickname { font-style:normal; color:var(--muted, #6b7a99); margin-left:4px; }
+.all-in { color:#2f9461; font-weight:700; }
   .pill.soon { background:#d9731a; color:#fff; } .pill.closed { background:#8693a8; color:#fff; }
   [data-until] { font-variant-numeric:tabular-nums; }
 
@@ -809,6 +810,7 @@ const fmt = iso => new Date(iso).toLocaleString("nl-NL", { weekday:"short", day:
 const shortDate = t => new Date(t).toLocaleDateString("nl-NL", { day:"numeric", month:"short" });
 const timeOf = iso => new Date(iso).toLocaleTimeString("nl-NL", { hour:"2-digit", minute:"2-digit" });
 
+const sur = n => n.split(" ").slice(1).join(" ") || n;
 function matchRow([id, m]) {
   const done = hasResult(m), open = !isClosed(m) && !done, expanded = id === openId;
   const round = ROUNDS[m.round], mine = predictionFor(id, me), pts = score(m, mine);
@@ -818,7 +820,7 @@ function matchRow([id, m]) {
                    : (tip ? "Jouw voorspelling: " + tip : "Geen voorspelling van jou");
   const value = done ? `${m.s1}-${m.s2}` : tip || (open ? "Kies" : "–");
   const tone = done ? "badge " + (pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none") : open ? "badge " + (mine ? "filled" : "empty") : "muted";
-  const foot = done ? `${pts ? "+" : ""}${pts} pt` : open ? (mine ? "✓ ingevuld" : "nog open") : hasStarted(m) ? "Bezig" : "Gesloten";
+  const foot = done ? `${pts ? "+" : ""}${pts} pt` : open ? (mine ? "✓ ingevuld" : "nog open") : hasStarted(m) ? "Bezig" : "";
   // zolang je nog kunt invullen: de door jou gekozen winnaar markeren
   // na de deadline: bij elke speler de karakters die hem als winnaar kozen
   const choosers = first => {
@@ -845,7 +847,7 @@ function matchRow([id, m]) {
     details = PLAYERS.map(name => {
       const p = predictionFor(id, name), n = score(m, p);
       const cls = !done || !p ? "" : n === POINTS.exact ? "good exact" : n ? "good" : "wrong";
-      return `<p class="${cls}"><span class="who">${avatar(name, "mini")}${esc(name)}</span><span>${p ? `${p.s1}-${p.s2}` : "–"}${done ? ` · ${n} pt` : ""}</span></p>`;
+      return `<p class="${cls}"><span class="who">${avatar(name, "mini")}${esc(name)}</span><span>${p ? `${p.s1}-${p.s2} <em class="pickname">${esc(sur(p.s1 > p.s2 ? m.p1 : m.p2))}</em>` : "–"}${done ? ` · ${n} pt` : ""}</span></p>`;
     }).join("");
   }
   return `<article class="match ${id === savedId ? "saved" : ""}">
