@@ -210,6 +210,9 @@
   .lock { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:.8rem; color:var(--muted); }
   .lock .pill { background:#e8791d; } .lock .pill.soon { background:#d6431f; } /* deadline oranje; bijna dicht roodoranje */
   .pickname { font-style:normal; color:var(--muted, #6b7a99); margin-left:4px; }
+  .champname { color:#c58a00; font-weight:700; }
+  .crown { margin-left:3px; font-size:.9em; }
+  :root[data-theme="dark"] .champname { color:#f2c230; }
 .all-in { color:#2f9461; font-weight:700; }
   .pill.soon { background:#d9731a; color:#fff; } .pill.closed { background:#8693a8; color:#fff; }
   [data-until] { font-variant-numeric:tabular-nums; }
@@ -512,13 +515,17 @@ const JPG_PHOTOS = new Set(["tom-bissell"]); // alle andere foto's zijn png: zo 
 const photoOf = name => { const slug = plain(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return `<img class="dphoto" src="darters/${slug}.${JPG_PHOTOS.has(slug) ? "jpg" : "png"}" alt="" width="22" height="22" onerror="photoFail(this)">`; };
 const SEEDS = 32; // alleen de geplaatste spelers krijgen een nummer achter hun naam
 // Naam met vlag ervoor en plaatsingsnummer erachter; onbekende spelers krijgen geen vlag
+// Darter die iemand als wereldkampioen koos: naam in goud met een kroontje (pas zichtbaar na de deadline; je eigen keuze meteen)
+const isPicked = name => PLAYERS.some(p => championOf(p) && plain(championOf(p)) === plain(name) && (championClosed() || p === me));
+const CROWN = `<span class="crown" aria-label="gekozen wereldkampioen" role="img">\u{1F451}</span>`;
 const ranked = name => {
-  const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
-  let html = photoOf(name) + esc(name);
+  const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name)), gold = isPicked(name);
+  const g = t => gold ? `<span class="champname">${esc(t)}</span>` : esc(t);
+  let html = photoOf(name) + g(name);
   if (land) { // vlag en eerste naamdeel blijven samen op één regel
     const [first, ...rest] = name.split(" ");
-    html = `<span class="nowrap">${photoOf(name)}<img class="flag" src="flags/${land.code}.svg" alt="${land.label}" title="${land.label}" width="20" height="15" onerror="this.remove()">${esc(first)}</span>${rest.length ? " " + esc(rest.join(" ")) : ""}`;
-  }
+    html = `<span class="nowrap">${photoOf(name)}<img class="flag" src="flags/${land.code}.svg" alt="${land.label}" title="${land.label}" width="20" height="15" onerror="this.remove()">${g(first)}${rest.length ? "" : (gold ? CROWN : "")}</span>${rest.length ? " " + g(rest.join(" ")) + (gold ? CROWN : "") : ""}`;
+  } else if (gold) html += CROWN;
   return html + (rank <= SEEDS ? `&nbsp;<span class="wr">(${rank})</span>` : "");
 };
 
@@ -1138,7 +1145,7 @@ function syncRounds() {
 // Volledige naam met vlag; links ook het plaatsingsnummer
 function bracketName(name, short) {
   const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
-  return `${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span>${esc(name)}</span>${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
+  return `${land ? `<img class="flag" src="flags/${land.code}.svg" alt="" width="16" height="12" onerror="this.remove()">` : ""}<span${isPicked(name) ? ' class="champname"' : ""}>${esc(name)}</span>${isPicked(name) ? CROWN : ""}${rank <= SEEDS && !short ? `<i class="wr">${rank}</i>` : ""}`;
 }
 
 function bracketBox(node, short) {
