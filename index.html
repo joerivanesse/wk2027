@@ -499,7 +499,16 @@ const COUNTRIES = [
 ];
 const countryOf = new Map(COUNTRIES.flatMap(([code, label, names]) => names.split(";").map(name => [plain(name), { code, label }])));
 // Foto's staan in de map darters/ als voornaam-achternaam.jpg of .png (kleine letters, zonder accenten); ontbreekt er een, dan blijft het bij de vlag
-const photoOf = name => `<img class="dphoto" src="darters/${plain(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.jpg" alt="" width="22" height="22" onerror="if (this.src.endsWith('.jpg')) this.src = this.src.replace('.jpg', '.png'); else this.remove()">`;
+// jpg -> png -> (na korte pauze, bij tijdelijke fout/rate limit) nogmaals jpg -> png -> weg
+window.photoFail = img => {
+  const n = +img.dataset.t || 0, base = img.src.replace(/\.(jpg|png)(\?.*)?$/, "");
+  img.dataset.t = n + 1;
+  if (n === 0) img.src = base + ".png";
+  else if (n === 1) setTimeout(() => { img.src = base + ".jpg?r=1"; }, 1200 + Math.random() * 1500);
+  else if (n === 2) img.src = base + ".png?r=1";
+  else img.remove();
+};
+const photoOf = name => `<img class="dphoto" src="darters/${plain(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.jpg" alt="" width="22" height="22" onerror="photoFail(this)">`;
 const SEEDS = 32; // alleen de geplaatste spelers krijgen een nummer achter hun naam
 // Naam met vlag ervoor en plaatsingsnummer erachter; onbekende spelers krijgen geen vlag
 const ranked = name => {
