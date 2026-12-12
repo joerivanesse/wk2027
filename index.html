@@ -79,8 +79,8 @@
   #admin .dot { display:none; }
   /* Wie koos wie: karakters achter de speler die zij als winnaar kozen */
   .line { display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; min-height:32px; }
-  .line b { flex:1 1 0; min-width:min-content; }
-  .picks { display:flex; flex:none; margin-left:auto; padding:2px; }
+  .line b { flex:0 1 auto; max-width:100%; min-width:0; } /* naam op één regel zolang het past; de gekozen-door-avatars zakken eerst eronder */
+  .picks { display:flex; flex:0 0 100%; order:-1; margin:0 0 6px; padding:2px; } /* wie koos wie: boven de naam */
   .picks .mini { width:28px; height:28px; border:2px solid #fff; box-shadow:0 1px 4px rgba(23,57,95,.2); }
   .picks .mini + .mini { margin-left:-8px; }
   .picks .hit-exact { box-shadow:0 0 0 2px #7048e8; border-color:#fff; z-index:1; }
@@ -197,7 +197,7 @@
   .dphoto { display:none; } /* foto's alleen bij de wedstrijden; elders blijft de vlag */
   .item .dphoto { display:inline-block; width:44px; height:44px; margin-right:12px; vertical-align:middle; }
   .item .dphoto + .flag { display:none; } /* met foto geen vlag; valt de foto weg, dan staat de vlag er weer */
-  .item b + b, .item .line + .line { margin-top:12px; } /* lucht tussen de twee darters */
+  .item b + b, .item .line + .line { margin-top:16px; } /* lucht tussen de twee darters */
   .item .dphoto:last-of-type { margin-bottom:0; }
   .item span > small { display:block; margin-top:10px; } /* lucht tussen de laatste foto en "Voorspeld" */
   @media (max-width:360px) { .item .dphoto { width:38px; height:38px; margin-right:9px; } }
@@ -516,18 +516,16 @@ const JPG_PHOTOS = new Set(["tom-bissell"]); // alle andere foto's zijn png: zo 
 const photoOf = name => { const slug = plain(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return `<img class="dphoto" src="darters/${slug}.${JPG_PHOTOS.has(slug) ? "jpg" : "png"}" alt="" width="22" height="22" onerror="photoFail(this)">`; };
 const SEEDS = 32; // alleen de geplaatste spelers krijgen een nummer achter hun naam
 // Naam met vlag ervoor en plaatsingsnummer erachter; onbekende spelers krijgen geen vlag
-// Darter die iemand als wereldkampioen koos: naam in goud met een kroontje (pas zichtbaar na de deadline; je eigen keuze meteen)
-const isPicked = name => PLAYERS.some(p => championOf(p) && plain(championOf(p)) === plain(name) && (championClosed() || p === me));
-const CROWN = `<span class="crown" aria-label="gekozen wereldkampioen" role="img">\u{1F451}</span>`;
+// Alleen je eigen gekozen wereldkampioen: naam in goud met een kroontje
+const isPicked = name => !!me && !!championOf(me) && plain(championOf(me)) === plain(name);
+const CROWN = `<span class="crown" aria-label="jouw wereldkampioen" role="img">\u{1F451}</span>`;
 const ranked = name => {
   const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name)), gold = isPicked(name);
   const g = t => gold ? `<span class="champname">${esc(t)}</span>` : esc(t);
-  let html = photoOf(name) + g(name);
-  if (land) { // vlag en eerste naamdeel blijven samen op één regel
-    const [first, ...rest] = name.split(" ");
-    html = `<span class="nowrap">${photoOf(name)}<img class="flag" src="flags/${land.code}.svg" alt="${land.label}" title="${land.label}" width="20" height="15" onerror="this.remove()">${g(first)}${rest.length ? "" : (gold ? CROWN : "")}</span>${rest.length ? " " + g(rest.join(" ")) + (gold ? CROWN : "") : ""}`;
-  } else if (gold) html += CROWN;
-  return html + (rank <= SEEDS ? `&nbsp;<span class="wr">(${rank})</span>` : "");
+  const tail = (gold ? CROWN : "") + (rank <= SEEDS ? `&nbsp;<span class="wr">(${rank})</span>` : ""); // kroon en plaats blijven aan het laatste woord vast
+  const [first, ...rest] = name.split(" "), last = rest.pop(), flag = land ? `<img class="flag" src="flags/${land.code}.svg" alt="${land.label}" title="${land.label}" width="20" height="15" onerror="this.remove()">` : "";
+  if (last === undefined) return `<span class="nowrap">${photoOf(name)}${flag}${g(first)}${tail}</span>`;
+  return `<span class="nowrap">${photoOf(name)}${flag}${g(first)}</span>${rest.length ? " " + g(rest.join(" ")) : ""} <span class="nowrap">${g(last)}${tail}</span>`;
 };
 
 // ---------- Demodata: programma en uitslagen PDC WK 2026 (bron: Wikipedia), alleen demomodus ----------
