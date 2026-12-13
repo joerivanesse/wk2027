@@ -48,6 +48,8 @@
   .days button small { font-weight:400; }
   .days button.active { background:var(--blue); border-color:var(--blue); color:#fff; }
   .days button.active small { color:#fff; }
+  .days button.done:not(.active) { background:#2f9461; border-color:#2f9461; color:#fff; } /* dag met alle uitslagen */
+  .days button.done:not(.active) small { color:#fff; }
 
   /* Lijst: dagkop met badge, rijen met rond icoon en een ingesprongen scheidingslijn */
   .dayhead { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:14px 0; border-bottom:1px solid var(--line); color:var(--muted); font-size:.85rem; }
@@ -812,7 +814,7 @@ function renderDays(all) {
     const dot = !open.length ? "" : todo ? `<i class="dot" aria-label="nog ${todo} in te vullen">${todo}</i>` : `<i class="dot full" aria-label="alles ingevuld">✓</i>`;
     const label = d === "later" ? "Nog in te delen" : new Date(d + "T12:00").toLocaleDateString("nl-NL", { weekday:"short", day:"numeric", month:"short" });
     const sub = d === "later" ? `${list.length} wedstrijd${list.length === 1 ? "" : "en"}` : `Dag ${dated.indexOf(d) + 1}${done ? " ✓" : ""}`;
-    return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}">${label}<small>${sub}</small>${dot}</button>`;
+    return `<button type="button" data-day="${d}" class="${d === day ? "active" : ""}${done ? " done" : ""}">${label}<small>${sub}</small>${dot}</button>`;
   }).join("");
   document.querySelectorAll(".days").forEach(bar => {
     const x = bar.scrollLeft;
