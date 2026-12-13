@@ -214,6 +214,8 @@
   .crown { margin-left:3px; font-size:.9em; }
   :root[data-theme="dark"] .champname { color:#f2c230; }
   #champion .champname { color:inherit; } #champion .crown { display:none; } /* in het gouden vlak: gewone kleur, geen kroontje */
+.share { display:block; width:100%; margin:0 0 12px; padding:11px; border:0; border-radius:12px; background:#25a85a; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+.share:disabled { opacity:.6; }
 .all-in { color:#2f9461; font-weight:700; }
   .pill.soon { background:#d9731a; color:#fff; } .pill.closed { background:#8693a8; color:#fff; }
   [data-until] { font-variant-numeric:tabular-nums; }
@@ -1034,11 +1036,70 @@ function renderStandings(done) {
       <div class="rbottom"><small>${r.exact}× exact · ${r.winner}× winnaar${r.bonus ? ` · +${r.bonus} kampioen` : ""}${r.king ? ` · +${r.king} koning` : ""}</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
   }).join("");
   $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div>` +
+    (me === ADMIN && done.length ? `<button type="button" class="share" id="shareBtn">Deel stand</button>` : "") +
     podium(table, leader > 0) +
     (done.length ? `<ol>${rows}</ol>
       <div class="legend"><span><i class="pts-exact">${POINTS.exact}</i>Exact goed</span><span><i class="pts-winner">${POINTS.winner}</i>Winnaar goed</span><span><i class="pts-none">0</i>Mis</span><span><i class="nopick">–</i>Niet ingevuld</span><span><i class="pts-champ">★</i>Kampioen</span><span><i class="pts-king"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="${CROWN_PATH}"/></svg></i>Rondekoning</span></div>
       <p class="note">De rondjes zijn de laatste 5 wedstrijden, rechts de nieuwste.</p>${kingList(done)}${championList(done)}${progress(done)}`
     : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>${kingList(done)}${championList(done)}`);
+}
+
+// ---------- Stand delen (alleen beheerder): mooie afbeelding voor de groepsapp ----------
+async function standImage() {
+  const all = Object.entries(state.matches).filter(([, m]) => hasResult(m)).sort((a, b) => a[1].start.localeCompare(b[1].start));
+  const table = ranking(all), leader = table[0].points;
+  const lastDay = all.length ? dayOf(all.at(-1)[1].start) : "";
+  const before = ranking(all.filter(([, m]) => dayOf(m.start) !== lastDay));
+  const gain = r => r.points - before.find(o => o.name === r.name).points;
+  const best = Math.max(...table.map(gain));
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), F = "Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif";
+  try { await Promise.all([700, 500].map(w => document.fonts.load(`${w} 40px Figtree`))); } catch {}
+  const back = x.createLinearGradient(0, 0, W, H); back.addColorStop(0, "#0e1530"); back.addColorStop(1, "#1d2a5c");
+  x.fillStyle = back; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W - 120, 60, 10, W - 120, 60, 520); glow.addColorStop(0, "rgba(244,196,48,.28)"); glow.addColorStop(1, "rgba(244,196,48,0)");
+  x.fillStyle = glow; x.fillRect(0, 0, W, H);
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
+  const text = (t, X, Y, size, color, weight = 700, align = "left") => { x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.textAlign = align; x.fillText(t, X, Y); };
+  text("WK DARTS POOL 2027", 70, 118, 34, "#f4c430", 700);
+  x.fillStyle = "#f4c430"; x.fillRect(70, 138, 90, 6);
+  text("Tussenstand", 70, 232, 92, "#ffffff", 700);
+  const dag = lastDay ? new Date(lastDay + "T12:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" }) : "";
+  text(dag ? `Na ${dag} · ${all.length} wedstrijden` : "Nog geen uitslagen", 70, 292, 36, "#aab6e0", 500);
+  // via fetch + blob-url: zo blijft het canvas "schoon" en kan het als afbeelding worden geëxporteerd
+  const load = async src => { try { const url = URL.createObjectURL(await (await fetch(src)).blob()); return await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; }); } catch { return null; } };
+  const faces = await Promise.all(table.map(r => load(`avatars/${r.name.toLowerCase()}.svg`)));
+  const top = 340, rowH = 205, gap = 20;
+  table.forEach((r, i) => {
+    const Y = top + i * (rowH + gap), mid = Y + rowH / 2, first = r.pos === 1 && leader > 0;
+    rr(70, Y, W - 140, rowH, 36); x.fillStyle = first ? "rgba(244,196,48,.16)" : "rgba(255,255,255,.07)"; x.fill();
+    if (first) { x.lineWidth = 4; x.strokeStyle = "#f4c430"; x.stroke(); }
+    text(String(r.pos), 128, mid + 30, 84, first ? "#f4c430" : "#7f8cc0", 700, "center");
+    const AX = 255, R = 68;
+    x.save(); x.beginPath(); x.arc(AX, mid, R, 0, Math.PI * 2); x.clip(); x.fillStyle = colorOf(r.name); x.fillRect(AX - R, mid - R, R * 2, R * 2);
+    if (faces[i]) x.drawImage(faces[i], AX - R, mid - R, R * 2, R * 2); x.restore();
+    x.beginPath(); x.arc(AX, mid, R + 3, 0, Math.PI * 2); x.lineWidth = 6; x.strokeStyle = colorOf(r.name); x.stroke();
+    text(r.name + (first ? " \u{1F451}" : ""), 360, mid - 16, 58, "#ffffff", 700);
+    const g = gain(r);
+    text(g ? `+${g} vandaag${g === best && best > 0 ? " \u{1F525}" : ""}` : "geen punten vandaag", 360, mid + 32, 34, g ? "#4cc58a" : "#7f8cc0", 700);
+    const bw = 380; rr(360, mid + 58, bw, 14, 7); x.fillStyle = "rgba(255,255,255,.12)"; x.fill();
+    if (leader > 0 && r.points > 0) { rr(360, mid + 58, Math.max(14, bw * r.points / leader), 14, 7); x.fillStyle = colorOf(r.name); x.fill(); }
+    text(String(r.points), W - 215, mid + 28, 104, "#ffffff", 700, "right");
+    text("pt", W - 200, mid + 28, 40, "#aab6e0", 500, "left");
+  });
+  const kings = kingRounds(all).filter(k => k.played);
+  const cur = kings.length ? kings.at(-1) : null;
+  if (cur && cur.leaders.length) text(`\u{1F451} Rondekoning ${cur.name}: ${cur.leaders.join(" en ")} (${cur.best} pt)`, W / 2, 1308, 32, "#f4c430", 700, "center");
+  return new Promise(res => c.toBlob(res, "image/png"));
+}
+async function shareStandings() {
+  const btn = $("shareBtn"); if (btn) btn.disabled = true;
+  try {
+    const blob = await standImage(), file = new File([blob], "stand-wk-darts.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: "Stand WK Darts Pool \u{1F3AF}" }); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  } catch (e) { if (e?.name !== "AbortError") alert("Delen is niet gelukt: " + (e?.message || e)); }
+  if (btn) btn.disabled = false;
 }
 
 function render() {
@@ -1281,6 +1342,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.tab) showTab(b.dataset.tab);
+  if (b.id === "shareBtn") shareStandings();
   if (b.dataset.bround) {
     bracketRound = b.dataset.bround; render();
     // vanaf een vakje rechts naar die partij springen, anders bovenaan beginnen
