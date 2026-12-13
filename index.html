@@ -1108,11 +1108,13 @@ function render() {
   const done = all.filter(([, m]) => hasResult(m));
   renderBracket(all);
   championCard();
-  renderDays(all);
-  nextDeadline(all);
+  // wedstrijden die nog niet ingedeeld zijn, ziet alleen de beheerder
+  const visible = me === ADMIN ? all : all.filter(([, m]) => !m.tbd);
+  renderDays(visible);
+  nextDeadline(visible);
   // eerstvolgende moment waarop iets sluit of begint
   nextChange = Math.min(...[championDeadline(), ...sessions().map(deadlineOf), ...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()])].filter(t => t > Date.now()));
-  const shown = all.filter(([, m]) => matchDay(m) === day);
+  const shown = visible.filter(([, m]) => matchDay(m) === day);
   $("drawBtn").hidden = !unscheduled(all).length;
   // wedstrijden en nog lege plekken uit het speelschema, op starttijd en ronde
   const order = Object.keys(ROUNDS);
