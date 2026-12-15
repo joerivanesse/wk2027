@@ -82,7 +82,7 @@
   /* Wie koos wie: karakters achter de speler die zij als winnaar kozen */
   .line { display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; min-height:32px; }
   .line b { flex:0 1 auto; max-width:100%; min-width:0; } /* naam op één regel zolang het past; de gekozen-door-avatars zakken eerst eronder */
-  .picks { display:flex; flex:0 0 100%; order:-1; margin:0 0 6px; padding:2px; } /* wie koos wie: boven de naam */
+  .picks { display:flex; flex:0 0 100%; order:-1; margin:0 0 6px; padding:2px; isolation:isolate; } /* wie koos wie: boven de naam; isolate houdt hun z-index onder de plakkende dagbalk */
   .picks .mini { width:28px; height:28px; border:2px solid #fff; box-shadow:0 1px 4px rgba(23,57,95,.2); }
   .picks .mini + .mini { margin-left:-8px; }
   .picks .hit-exact { box-shadow:0 0 0 2px #7048e8; border-color:#fff; z-index:1; }
