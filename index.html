@@ -377,7 +377,7 @@
   <section id="bracket" hidden></section>
   <section id="standings" hidden></section>
   <section id="admin" hidden>
-    <button type="button" id="drawBtn">Speelschema 1e ronde verwerken (64 wedstrijden)</button>
+    <button type="button" id="drawBtn">Speelschema verwerken</button>
     <h2>Uitslagen invullen</h2>
     <div class="days"></div>
     <div id="results"></div>
@@ -463,6 +463,12 @@ const DRAW_R1 = "Luke Littler|Christian Kist;Maik Kuivenhoven|Adam Sevada;Joe Cu
 // Speelschema 1e ronde (bekendgemaakt 1 dec 2026): per sessie, in dezelfde volgorde als SESSIONS,
 // de nummers uit de loting hierboven, in speelvolgorde
 const R1_PLAY = [[3,62,1,12],[4,11,14,61],[2,43,9,10],[6,8,27,5],[44,46,33,39],[28,15,41,40],[38,35,50,53],[26,22,25,63],[32,42,7,21],[30,48,17,51],[36,20,47,45],[18,23,49,24],[52,59,34,29],[54,58,57,19],[56,64,31,37],[60,16,13,55]];
+// Speelschema 2e ronde: per sessie, in dezelfde volgorde als SESSIONS, de partijen in speelvolgorde.
+// Zondag 20 dec staat erin; de rest volgt zodra de PDC het bekendmaakt (een lege sessie wordt overgeslagen).
+const R2_PLAY = [
+  "Cor Dekker|Ian White;Andrew Gilding|Haruki Muramatsu;Jack Drayton|Jeffrey de Graaf;Joe Cullen|Scott Williams",
+  "Kevin Doets|Connor Scutt;Beau Greaves|Gabriel Clemens;Luke Littler|Adam Sevada;Jermaine Wattimena|Ricky Evans"
+];
 
 // Land per darter; de vlaggen staan in de map flags/ (bron: flag-icons, MIT-licentie)
 const COUNTRIES = [
@@ -777,12 +783,20 @@ const pairKey = (p1, p2) => [plain(p1), plain(p2)].sort().join();
 // De 64 partijen van de 1e ronde met hun starttijd, in speelvolgorde
 const r1Schedule = () => {
   const pairs = drawPairs(), slots = SESSIONS.filter(s => s.round === "r1");
-  return R1_PLAY.flatMap((numbers, i) => numbers.map(n => ({ id: "r1-" + String(n).padStart(2, "0"), p1: pairs[n - 1][0], p2: pairs[n - 1][1], time: slots[i].time })));
+  return R1_PLAY.flatMap((numbers, i) => numbers.map(n => ({ id: "r1-" + String(n).padStart(2, "0"), round: "r1", p1: pairs[n - 1][0], p2: pairs[n - 1][1], time: slots[i].time })));
 };
+const r2Schedule = () => {
+  const slots = SESSIONS.filter(s => s.round === "r2");
+  return R2_PLAY.flatMap((list, i) => list.split(";").map(pair => {
+    const [p1, p2] = pair.split("|");
+    return { id: "r2-" + pairKey(p1, p2).replace(/[^a-z]+/g, "-"), round: "r2", p1, p2, time: slots[i].time };
+  }));
+};
+const fullSchedule = () => [...r1Schedule(), ...r2Schedule()];
 let playOrder;
-const orderOf = m => (playOrder ||= new Map(r1Schedule().map((g, i) => [pairKey(g.p1, g.p2), i]))).get(pairKey(m.p1, m.p2)) ?? 99;
+const orderOf = m => (playOrder ||= new Map(fullSchedule().map((g, i) => [pairKey(g.p1, g.p2), i]))).get(pairKey(m.p1, m.p2)) ?? 99;
 // Nog niet (goed) verwerkt: de wedstrijd ontbreekt, of heeft nog geen sessie. Een tijd die later met de hand is aangepast, blijft staan
-const unscheduled = all => r1Schedule().filter(g => { const hit = findMatch(all, "r1", g.p1, g.p2); return !hit || hit[1].tbd; });
+const unscheduled = all => fullSchedule().filter(g => { const hit = findMatch(all, g.round, g.p1, g.p2); return !hit || hit[1].tbd; });
 // Zonder bekende tijd geldt voorlopig de start van het toernooi als deadline
 const match = (round, date, p1, p2, tbd) => ({ round, start: date.toISOString(), startMs: date.getTime(), tbd, p1, p2, s1: null, s2: null });
 
@@ -1117,7 +1131,9 @@ function render() {
   // eerstvolgende moment waarop iets sluit of begint
   nextChange = Math.min(...[championDeadline(), ...sessions().map(deadlineOf), ...all.flatMap(([, m]) => [deadlineOf(m), new Date(m.start).getTime()])].filter(t => t > Date.now()));
   const shown = visible.filter(([, m]) => matchDay(m) === day);
-  $("drawBtn").hidden = !unscheduled(all).length;
+  const todo = unscheduled(all);
+  $("drawBtn").hidden = !todo.length;
+  $("drawBtn").textContent = `Speelschema verwerken (${todo.length} ${todo.length === 1 ? "wedstrijd" : "wedstrijden"})`;
   // wedstrijden en nog lege plekken uit het speelschema, op starttijd en ronde
   const order = Object.keys(ROUNDS);
   const items = [...shown.map(entry => ({ m: entry[1], entry })), ...openSlots(all, day).map(slot => ({ m: slot }))]
@@ -1388,14 +1404,14 @@ document.addEventListener("change", e => {
 
 $("drawBtn").addEventListener("click", async () => {
   const todo = unscheduled(Object.entries(state.matches));
-  if (!confirm(`Speeldag en sessie invullen voor ${todo.length} wedstrijden van de 1e ronde? Voorspellingen blijven staan.`)) return;
+  if (!confirm(`Speeldag en sessie invullen voor ${todo.length} wedstrijden? Voorspellingen blijven staan.`)) return;
   $("drawBtn").disabled = true;
   let added = 0, moved = 0;
   try {
     for (const g of todo) {
-      const found = findMatch(Object.entries(state.matches), "r1", g.p1, g.p2), date = new Date(g.time);
+      const found = findMatch(Object.entries(state.matches), g.round, g.p1, g.p2), date = new Date(g.time);
       if (found) { await store.save("matches", found[0], { ...found[1], start: date.toISOString(), startMs: g.time, tbd: false }); moved++; }
-      else { await store.save("matches", g.id, match("r1", date, g.p1, g.p2, false)); added++; }
+      else { await store.save("matches", g.id, match(g.round, date, g.p1, g.p2, false)); added++; }
     }
     alert(`Het speelschema staat erin: ${moved} wedstrijden ingedeeld, ${added} toegevoegd.`);
   } catch (e) { alert("Verwerken mislukt: " + e.message); }
