@@ -326,11 +326,28 @@
   .legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:12px 0; font-size:.8rem; color:var(--muted); }
   .legend span { display:flex; align-items:center; gap:5px; }
   /* Tussenstand: puntenverloop */
-  .chart { display:block; width:100%; height:auto; padding:12px 4px 4px; border-radius:24px; background:radial-gradient(120% 90% at 30% 0%, #1f3a72 0%, #0d1a38 70%); box-shadow:var(--shadow); }
-  .chart text { font:600 11px Figtree, system-ui, sans-serif; fill:#9fb2d9; }
-  .chart .val { font:800 14px Figtree, system-ui, sans-serif; fill:#fff; }
-  .chart .rank { font:800 24px Figtree, system-ui, sans-serif; fill:#ffffff3a; }
-  .chart .grid { stroke:#ffffff22; stroke-width:1; stroke-dasharray:3 5; }
+  .dhead { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; } .dhead h2 { margin:0; }
+  .dnav { display:flex; gap:6px; } .dnav button { display:grid; place-items:center; width:34px; height:34px; padding:0 0 3px; border:1px solid var(--line); border-radius:50%; background:var(--card); color:var(--text); font-size:1.3rem; line-height:1; }
+  .dwins { display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:8px 0 10px; padding:0; }
+  .dwins li { display:flex; align-items:center; gap:5px; padding:3px 10px 3px 4px; border:1px solid var(--line); border-radius:99px; background:var(--card); font-size:.82rem; font-weight:700; }
+  .dwins .mini { width:22px; height:22px; } .dwins svg { width:13px; height:9px; fill:#e09a14; }
+  .dswipe { display:flex; overflow-x:auto; margin:0 -4px; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none; }
+  .dswipe::-webkit-scrollbar { display:none; }
+  .dslide { flex:0 0 100%; min-width:0; padding:4px; scroll-snap-align:center; scroll-snap-stop:always; }
+  .dcard { padding:14px; border-radius:22px; background:var(--card); box-shadow:var(--shadow); }
+  .dtop { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; } .dtop b { font-size:1.05rem; } .dtop small { display:block; color:var(--muted); }
+  .dwin { display:flex; align-items:center; gap:12px; margin:12px 0 14px; padding:12px 14px; border-radius:18px; background:linear-gradient(135deg, #ffe08a, #f2b53a); color:#3d2a00; }
+  .dwin.none { justify-content:center; background:var(--bg); color:var(--muted); font-size:.9rem; }
+  .dwin .faces { display:flex; flex:none; } .dwin .pic { width:54px; --medal:#fff; } .dwin .pic + .pic { margin-left:-14px; }
+  .dwin .faces.many { flex-direction:column; align-items:center; } .dwin .faces.many .pic { width:34px; } .dwin .faces.many .pic + .pic { margin:-8px 0 0; }
+  .dwin > span:nth-child(2) { flex:1; min-width:0; } .dwin b { display:block; font-size:1.1rem; line-height:1.2; } .dwin small { display:block; color:#6b4a00; }
+  .dcrown svg { display:block; width:30px; height:21px; fill:#fff; }
+  .drows { display:flex; flex-direction:column; gap:12px; list-style:none; margin:0; padding:0; }
+  .drows li { display:grid; grid-template-columns:30px minmax(0, 1fr) auto; align-items:center; gap:10px; }
+  .drows .top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; } .drows .top small { color:var(--muted); white-space:nowrap; font-size:.76rem; }
+  .dbar { display:block; height:10px; margin-top:5px; border-radius:99px; background:var(--line); overflow:hidden; } .dbar i { display:block; height:100%; border-radius:99px; background:var(--c); }
+  .dpt { min-width:34px; text-align:right; font-size:1.2rem; font-weight:800; font-variant-numeric:tabular-nums; } .drows li.lead .dpt { color:#e09a14; }
+  .ddots { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin-top:8px; } .ddots i { width:7px; height:7px; border-radius:50%; background:var(--line); transition:width .2s; } .ddots i.on { width:18px; border-radius:99px; background:#5b73e8; }
   .rise .block { animation:rise .7s cubic-bezier(.2,.8,.3,1.15) both; transform-origin:bottom; }
   @keyframes rise { from { transform:scaleY(0); } to { transform:none; } }
   @media (prefers-reduced-motion:reduce) { .rise .block { animation:none; } }
@@ -1043,45 +1060,65 @@ function podium(table, played) {
 }
 
 // Lijngrafiek met de opgetelde punten per speeldag
-function progress(done) {
-  // Positie na elke speeldag: wie stond wanneer waar, en wie haalde wie in
-  const days = [...new Set(done.map(([, m]) => dayOf(m.start)))], n = days.length;
-  const ranks = days.map(d => ranking(done.filter(([, m]) => dayOf(m.start) <= d)));
-  const W = 340, H = 292, L = 36, R = 70, T = 36, B = 44, lane = (H - T - B) / (PLAYERS.length - 1);
-  const x = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1), laneY = pos => T + (pos - 1) * lane;
-  // wie dezelfde plek deelt, schuift iets uit elkaar zodat de lijnen niet over elkaar liggen
-  const track = PLAYERS.map(name => ({ name, pts: ranks.map((table, i) => {
-    const me = table.find(r => r.name === name), mates = table.filter(r => r.pos === me.pos).map(r => r.name);
-    return { x: x(i), y: laneY(me.pos) + (mates.indexOf(name) - (mates.length - 1) / 2) * 12, pos: me.pos, total: me.points };
-  }) }));
-  let svg = `<rect x="6" y="${laneY(1) - lane / 2 + 6}" width="${W - 12}" height="${lane - 12}" rx="16" fill="#ffd766" opacity=".2"/>`;
-  for (let p = 1; p <= PLAYERS.length; p++)
-    svg += `<path d="M${L - 4} ${laneY(p)}H${W - R + 4}" class="grid"/><text class="rank" x="${L - 12}" y="${laneY(p) + 9}" text-anchor="end">${p}</text>`;
-  const every = Math.ceil(n / 5);
-  days.forEach((d, i) => {
-    if ((n - 1 - i) % every) return;
-    const label = new Date(d + "T12:00").toLocaleDateString("nl-NL", { day:"numeric", month:"short" });
-    svg += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${label}</text>`;
+// Dagwinnaars: per speeldag wie de meeste wedstrijdpunten haalde (zonder kampioens- en kroonpunten); swipe door de dagen
+let dayCard = -1; // gekozen dag, -1 = de nieuwste
+function dayWinners(done) {
+  const all = Object.entries(state.matches).filter(([, m]) => !m.tbd);
+  const dated = [...new Set([...all.map(([, m]) => dayOf(m.start)), ...sessions().map(s => dayOf(s.start))])].sort();
+  const data = [...new Set(done.map(([, m]) => dayOf(m.start)))].sort().map(d => {
+    const list = done.filter(([, m]) => dayOf(m.start) === d), total = all.filter(([, m]) => dayOf(m.start) === d).length;
+    const rows = PLAYERS.map(name => {
+      const ns = list.map(([id, m]) => score(m, predictionFor(id, name)));
+      return { name, points: ns.reduce((a, b) => a + b, 0), exact: ns.filter(n => n === POINTS.exact).length, good: ns.filter(n => n > 0).length };
+    }).sort((a, b) => b.points - a.points);
+    const best = rows[0].points;
+    return { d, no: dated.indexOf(d) + 1, played: list.length, total, complete: list.length >= total, rows, best, winners: best ? rows.filter(r => r.points === best).map(r => r.name) : [] };
   });
-  const order = [...track].sort((a, b) => b.pts.at(-1).pos - a.pts.at(-1).pos); // de koploper ligt bovenop
-  const defs = `<filter id="glow" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
-  for (const t of order) {
-    const c = colorOf(t.name);
-    const d = t.pts.map((q, i) => i ? `C${(t.pts[i - 1].x + q.x) / 2} ${t.pts[i - 1].y} ${(t.pts[i - 1].x + q.x) / 2} ${q.y} ${q.x} ${q.y}` : `M${q.x} ${q.y}`).join("");
-    svg += `<path d="${d}" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>`;
-    if (n <= 12) t.pts.slice(0, -1).forEach(q => svg += `<circle cx="${q.x}" cy="${q.y}" r="5" fill="#0d1a38" stroke="${c}" stroke-width="3.5"/>`);
-  }
-  for (const t of order) {
-    const c = colorOf(t.name), q = t.pts.at(-1), r = 16, lead = q.pos === 1 && q.total > 0;
-    svg += `<clipPath id="end-${esc(t.name)}"><circle cx="${q.x}" cy="${q.y}" r="${r}"/></clipPath><circle cx="${q.x}" cy="${q.y}" r="${r}" fill="${c}"/>
-      <image href="avatars/${t.name.toLowerCase()}.svg" x="${q.x - r}" y="${q.y - r}" width="${r * 2}" height="${r * 2}" clip-path="url(#end-${esc(t.name)})"/>
-      <circle cx="${q.x}" cy="${q.y}" r="${r + 1.5}" fill="none" stroke="${lead ? "#ffd766" : "#fff"}" stroke-width="3.5"/>
-      ${lead ? `<path transform="translate(${q.x - 9} ${q.y - r - 13}) scale(.56)" d="${CROWN_PATH}" fill="#ffd766"/>` : ""}
-      <text class="val" x="${q.x + r + 7}" y="${q.y + 5}">${q.total}</text>`;
-  }
-  const summary = [...track].sort((a, b) => a.pts.at(-1).pos - b.pts.at(-1).pos).map(t => `${t.pts.at(-1).pos}. ${t.name} ${t.pts.at(-1).total}`).join(", ");
-  return `<h2>Strijd om de top</h2><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plek per speeldag: ${esc(summary)}"><defs>${defs}</defs>${svg}</svg>`;
+  if (!data.length) return "";
+  const CR = `<svg viewBox="0 0 32 22" aria-hidden="true"><path d="${CROWN_PATH}"/></svg>`;
+  const wins = PLAYERS.map(name => ({ name, n: data.filter(k => k.complete && k.winners.includes(name)).length })).sort((a, b) => b.n - a.n);
+  const slides = data.map(k => {
+    const label = new Date(k.d + "T12:00").toLocaleDateString("nl-NL", { weekday:"long", day:"numeric", month:"long" });
+    const win = !k.winners.length ? `<div class="dwin none"><span>Nog geen punten gehaald</span></div>`
+      : `<div class="dwin"><span class="faces${k.winners.length > 1 ? " many" : ""}">${k.winners.map(n => avatar(n, "pic")).join("")}</span><span><small>${k.complete ? "Dagwinnaar" : "Nu aan kop"}</small><b>${k.winners.length > 1 ? `${k.winners.slice(0, -1).map(esc).join(", ")} en ${esc(k.winners.at(-1))}` : esc(k.winners[0])}</b><small>${k.best} pt${k.winners.length > 1 ? " elk" : ""}</small></span><span class="dcrown">${CR}</span></div>`;
+    const rows = k.rows.map(r => `<li class="${k.winners.includes(r.name) ? "lead" : ""}" style="--c:${colorOf(r.name)}">${avatar(r.name, "mini")}
+      <span><span class="top"><b>${esc(r.name)}</b><small>${r.good} goed · ${r.exact} exact</small></span><span class="dbar"><i style="width:${k.best ? r.points / k.best * 100 : 0}%"></i></span></span>
+      <span class="dpt">${r.points}</span></li>`).join("");
+    return `<section class="dslide" aria-label="Dag ${k.no}"><div class="dcard">
+      <div class="dtop"><span><b>${label[0].toUpperCase() + label.slice(1)}</b><small>Dag ${k.no} · ${k.played} van ${k.total} gespeeld</small></span>${k.complete ? "" : `<span class="pill soon">Bezig</span>`}</div>
+      ${win}<ol class="drows">${rows}</ol></div></section>`;
+  }).join("");
+  const zeges = wins.some(w => w.n) ? `<ul class="dwins" aria-label="Aantal dagzeges">${wins.map(w => `<li>${avatar(w.name, "mini")}${w.n}\u00d7${w.n ? CR : ""}</li>`).join("")}</ul>` : "";
+  return `<div class="dhead"><h2>Dagwinnaars</h2><span class="dnav"><button type="button" data-dstep="-1" aria-label="Vorige dag">\u2039</button><button type="button" data-dstep="1" aria-label="Volgende dag">\u203a</button></span></div>${zeges}
+    <div class="dswipe" tabindex="0">${slides}</div><div class="ddots" aria-hidden="true">${data.map(() => "<i></i>").join("")}</div>`;
 }
+// De swipe-strook staat na elke vernieuwing weer op de gekozen dag; ook als het tabblad pas later in beeld komt
+function syncDays() {
+  document.querySelectorAll(".dswipe").forEach(strip => {
+    const n = strip.children.length, show = () => {
+      if (!strip.clientWidth) return;
+      const i = dayCard < 0 ? n - 1 : Math.min(dayCard, n - 1);
+      if (Math.abs(strip.scrollLeft - i * strip.clientWidth) > 2) strip.scrollTo({ left: i * strip.clientWidth, behavior: "instant" });
+      markDay(strip);
+    };
+    show();
+    new ResizeObserver(show).observe(strip);
+  });
+}
+function markDay(strip) {
+  const i = Math.round(strip.scrollLeft / (strip.clientWidth || 1));
+  strip.nextElementSibling?.querySelectorAll("i").forEach((dot, k) => dot.classList.toggle("on", k === i));
+}
+$("standings").addEventListener("scroll", e => {
+  if (!e.target.classList?.contains("dswipe") || !e.target.clientWidth) return;
+  const i = Math.round(e.target.scrollLeft / e.target.clientWidth);
+  dayCard = i >= e.target.children.length - 1 ? -1 : i; // op de nieuwste blijven volgen
+  markDay(e.target);
+}, true);
+$("standings").addEventListener("click", e => {
+  const b = e.target.closest("[data-dstep]"), strip = b && document.querySelector(".dswipe");
+  if (strip) strip.scrollBy({ left: +b.dataset.dstep * strip.clientWidth, behavior: "smooth" });
+});
 
 // Smalle strook met de koning per ronde
 function kingList(done) {
@@ -1124,8 +1161,9 @@ function renderStandings(done) {
     (me === ADMIN && done.length ? `<button type="button" class="share" id="shareBtn">Deel stand</button>` : "") +
     podium(table, leader > 0) +
     (done.length ? `<ol>${rows}</ol>
-      ${kingList(done)}${championList(done)}${progress(done)}`
+      ${kingList(done)}${championList(done)}${dayWinners(done)}`
     : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>${kingList(done)}${championList(done)}`);
+  syncDays();
 }
 
 // ---------- Stand delen (alleen beheerder): mooie afbeelding voor de groepsapp ----------
