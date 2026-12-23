@@ -175,6 +175,13 @@
   .kings .who { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:2px; min-height:30px; }
   .kings .mini { width:26px; height:26px; } .kings li.open .mini { opacity:.55; }
   .kings i { color:var(--muted); font-style:normal; }
+  .kingnow { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; list-style:none; margin:0 0 8px; padding:0; }
+  .kingnow li { display:flex; align-items:center; gap:8px; min-height:40px; padding:5px 10px 5px 6px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+  .kingnow li.lead { border:2px solid #2f74d0; }
+  .kingnow .mini { width:26px; height:26px; flex:none; }
+  .kingnow b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.9rem; }
+  .kingnow .pt { flex:none; white-space:nowrap; font-weight:700; font-variant-numeric:tabular-nums; } .kingnow .pt small { color:var(--muted); font-weight:400; }
+  .kingnow svg { width:14px; height:10px; fill:#2f74d0; flex:none; }
   .champs { list-style:none; margin:0; padding:0; }
   .champs li { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 0; border-bottom:1px solid var(--line); line-height:1.3; font-size:.92rem; }
   .champs .who-picked { flex:1; min-width:0; font-weight:600; } .champs small { color:var(--muted); font-weight:400; white-space:nowrap; }
@@ -952,7 +959,7 @@ function kingRounds(done) {
     const scores = PLAYERS.map(name => ({ name, points: list.reduce((sum, [id, m]) => sum + score(m, predictionFor(id, name)), 0) }));
     const best = Math.max(...scores.map(s => s.points));
     const leaders = best ? scores.filter(s => s.points === best).map(s => s.name) : [];
-    return { ...group, played: list.length, total, complete: list.length >= total, best, leaders };
+    return { ...group, played: list.length, total, complete: list.length >= total, best, leaders, scores: [...scores].sort((a, b) => b.points - a.points) };
   });
 }
 const crownsOf = (done, name) => kingRounds(done).filter(k => k.complete && k.leaders.includes(name));
@@ -1032,8 +1039,11 @@ function kingList(done) {
     return `<li class="${k.complete && shown.length ? "done" : "open"}" title="${esc(label)}"><small>${k.short}</small>
       <span class="who">${shown.length ? shown.map(n => avatar(n, "mini")).join("") : `<i>–</i>`}</span><span class="sr">${esc(label)}</span></li>`;
   }).join("");
-  const now = current?.leaders.length ? `<br>Nu aan kop in ${current.rounds.length > 1 ? "het" : "de"} ${current.name}: <b>${current.leaders.map(esc).join(" en ")}</b> (${current.best} pt, ${current.played} van ${current.total} gespeeld)` : "";
-  return `<div class="kinghead"><h2>Rondekoning</h2>${infoButton("kingInfo", "Uitleg Rondekoning")}</div><ol class="kings">${chips}</ol><p class="note">Meeste wedstrijdpunten in een ronde: +${KING_BONUS} pt.${now}</p>`;
+  // lopende ronde: de wedstrijdpunten van iedereen, zodat je ziet wie er kans maakt op de kroon
+  const now = current ? `<p class="note">Stand in ${current.rounds.length > 1 ? "het" : "de"} ${current.name} (${current.played} van ${current.total} gespeeld)</p>
+    <ol class="kingnow">${current.scores.map(r => { const lead = current.best > 0 && r.points === current.best;
+      return `<li class="${lead ? "lead" : ""}">${avatar(r.name, "mini")}<b>${esc(r.name)}</b>${lead ? `<svg viewBox="0 0 32 22" aria-label="aan kop" role="img"><path d="${CROWN_PATH}"/></svg>` : ""}<span class="pt">${r.points}<small> pt</small></span></li>`; }).join("")}</ol>` : "";
+  return `<div class="kinghead"><h2>Rondekoning</h2>${infoButton("kingInfo", "Uitleg Rondekoning")}</div><ol class="kings">${chips}</ol>${now}<p class="note">Meeste wedstrijdpunten in een ronde: +${KING_BONUS} pt.</p>`;
 }
 
 function renderStandings(done) {
