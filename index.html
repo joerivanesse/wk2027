@@ -186,6 +186,23 @@
   .champs li { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 0; border-bottom:1px solid var(--line); line-height:1.3; font-size:.92rem; }
   .champs .who-picked { flex:1; min-width:0; font-weight:600; } .champs small { color:var(--muted); font-weight:400; white-space:nowrap; }
   .champs .pill { flex:none; }
+  .pcards { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:8px; list-style:none; margin:0 0 8px; padding:0; }
+  .pcard { display:flex; flex-direction:column; gap:7px; padding:7px; border:2px solid transparent; border-radius:18px; background:var(--card); box-shadow:var(--shadow); min-width:0; }
+  .pcard.mine { border-color:#e09a14; }
+  .pimg { position:relative; }
+  .pphoto { display:block; width:100%; aspect-ratio:1; border-radius:13px; object-fit:cover; object-position:center top; background:var(--line); }
+  .pcard.out .pphoto { filter:grayscale(1); opacity:.75; }
+  .pimg .flag { position:absolute; left:5px; bottom:5px; margin:0; }
+  .pimg .seed { position:absolute; right:5px; top:5px; min-width:20px; padding:1px 6px; border-radius:99px; background:#17395fcc; color:#fff; font-size:.68rem; font-weight:700; text-align:center; }
+  .pimg .ptag { position:absolute; left:5px; top:5px; padding:1px 7px; border-radius:99px; background:#8693a8; color:#fff; font-size:.68rem; font-weight:700; } .pimg .ptag.gold { background:#e09a14; }
+  .pname { font-size:.84rem; line-height:1.2; min-height:2.4em; } .pname .crown { margin-left:3px; }
+  .pres { display:flex; flex-direction:column; gap:3px; list-style:none; margin:0; padding:0; }
+  .pres li { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; min-width:0; padding:2px 6px; border-left:3px solid #2f9461; border-radius:6px 8px 8px 6px; background:var(--bg); font-size:.72rem; }
+  .pres li.lost { border-left-color:#cf4f4f; color:var(--muted); }
+  .pres small { color:var(--muted); } .pres b { font-size:.82rem; font-variant-numeric:tabular-nums; white-space:nowrap; } .pres span { flex:1 0 100%; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:.68rem; }
+  .pnone { margin:0; color:var(--muted); font-size:.72rem; }
+  .pgain { display:flex; flex-direction:column; align-items:center; gap:5px; margin-top:auto; padding-top:7px; border-top:1px solid var(--line); }
+  .pgain .avs { display:flex; flex-wrap:wrap; justify-content:center; gap:3px; } .pgain .mini { width:24px; height:24px; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .champs .out .choice { text-decoration:line-through; color:var(--muted); }
   .pill.gold, .pts-champ { background:#e09a14; color:#fff; }
@@ -779,7 +796,38 @@ function championCard() {
 }
 
 // Overzicht in de tussenstand: vóór de deadline alleen wie gekozen heeft, daarna ook wie wat koos
+// Portretten van de gekozen wereldkampioenen: foto, uitslagen, en wat ze tot nu toe opleverden en voor wie
+function championCards(done) {
+  const final = done.find(([, m]) => m.round === "f"), groups = new Map();
+  for (const name of PLAYERS) {
+    const pick = championOf(name);
+    if (pick) (groups.get(plain(pick)) || groups.set(plain(pick), { pick, names: [] }).get(plain(pick))).names.push(name);
+  }
+  const place = pick => rankOf.get(plain(pick)) || 999;
+  const cards = [...groups.values()].map(g => {
+    const games = done.filter(([, m]) => [m.p1, m.p2].some(n => plain(n) === plain(g.pick))).sort((a, b) => (a[1].start > b[1].start) - (a[1].start < b[1].start));
+    return { ...g, games, bonus: championBonus(done, g.names[0]), out: games.some(([, m]) => plain(winnerOf(m)) !== plain(g.pick)), won: !!final && plain(winnerOf(final[1])) === plain(g.pick) };
+  }).sort((a, b) => b.bonus - a.bonus || place(a.pick) - place(b.pick));
+  const html = cards.map(c => {
+    const land = countryOf.get(plain(c.pick)), rank = rankOf.get(plain(c.pick)), mine = isPicked(c.pick);
+    const flag = land ? `<img class="flag" src="flags/${land.code}.svg" alt="${land.label}" title="${land.label}" width="20" height="15" onerror="this.remove()">` : "";
+    const photo = photoOf(c.pick).replace('class="dphoto"', 'class="pphoto"').replace('width="22" height="22"', 'width="96" height="96"');
+    const rows = c.games.map(([, m]) => {
+      const first = plain(m.p1) === plain(c.pick), a = first ? m.s1 : m.s2, b = first ? m.s2 : m.s1, opp = first ? m.p2 : m.p1;
+      return `<li class="${a > b ? "won" : "lost"}" title="${esc(`${SHORT_ROUNDS[m.round]} ronde: ${c.pick} ${a}-${b} ${opp}`)}"><small>${SHORT_ROUNDS[m.round]}</small><b>${a}-${b}</b><span>${esc(opp.split(" ").slice(1).join(" ") || opp)}</span></li>`;
+    }).join("");
+    return `<li class="pcard${c.out ? " out" : ""}${mine ? " mine" : ""}" title="${esc(c.pick)}">
+      <div class="pimg">${photo}${flag}${rank <= SEEDS ? `<span class="seed">${rank}</span>` : ""}${c.won ? `<span class="ptag gold">★ Kampioen</span>` : c.out ? `<span class="ptag">Uit</span>` : ""}</div>
+      <b class="pname">${esc(c.pick)}${mine ? CROWN : ""}</b>
+      ${rows ? `<ul class="pres">${rows}</ul>` : `<p class="pnone">Nog niet gespeeld</p>`}
+      <div class="pgain"><span class="pill ${c.bonus ? "gold" : "closed"}">+${c.bonus} pt${c.names.length > 1 ? " elk" : ""}</span><span class="avs" aria-label="voor ${esc(c.names.join(" en "))}">${c.names.map(n => avatar(n, "mini")).join("")}</span></div></li>`;
+  }).join("");
+  const none = PLAYERS.filter(n => !championOf(n));
+  return `<div class="champhead"><h2>Wereldkampioen</h2>${INFO_BUTTON}</div><ul class="pcards">${html}</ul>${none.length ? `<p class="note">Geen keuze: ${none.map(esc).join(", ")}</p>` : ""}`;
+}
+
 function championList(done) {
+  if (championClosed() && PLAYERS.some(championOf)) return championCards(done); // na de deadline zijn alle keuzes zichtbaar
   const closed = championClosed(), final = done.find(([, m]) => m.round === "f");
   const rows = PLAYERS.map(name => {
     const pick = championOf(name), visible = pick && (closed || name === me);
