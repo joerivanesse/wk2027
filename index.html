@@ -1065,7 +1065,7 @@ function renderStandings(done) {
       <div class="rtop"><span class="pos">${r.pos}</span>${avatar(r.name, "mini")}<b>${esc(r.name)}</b>${crown}${arrow}
         <span class="gap">${!leader ? "" : r.pos === 1 ? (shared ? "Gedeeld koploper" : "Koploper") : r.points === leader ? "Minder exact goed" : `${leader - r.points} pt achter`}</span></div>
       <div class="bar" aria-hidden="true"><i class="pts-exact" style="width:${width(r.exact * POINTS.exact)}%"></i><i class="pts-winner" style="width:${width(r.winner * POINTS.winner)}%"></i><i class="pts-champ" style="width:${width(r.bonus)}%"></i><i class="pts-king" style="width:${width(r.king)}%"></i></div>
-      <div class="rbottom"><small>${r.exact}× exact · ${r.winner}× winnaar${r.bonus ? ` · +${r.bonus} kampioen` : ""}${r.king ? ` · +${r.king} koning` : ""}</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
+      <div class="rbottom"><small>${r.exact + r.winner} goed (${r.exact} exact)${r.bonus ? ` · +${r.bonus} kampioen` : ""}${r.king ? ` · +${r.king} koning` : ""}</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
   }).join("");
   $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div>` +
     (me === ADMIN && done.length ? `<button type="button" class="share" id="shareBtn">Deel stand</button>` : "") +
