@@ -519,6 +519,15 @@ const R2_PLAY = [
   "Niko Springer|Ryuta Arihara;Ryan Joyce|Nitin Kumar;Raymond Smith|Alan Soutar;Luke Woodhouse|Man Lok Leung",
   "Wessel Nijman|Max Hopp;Ryan Searle|Cam Crabtree;Michael van Gerwen|Keane Barry;Damon Heta|Dave Chisnall"
 ];
+// Speelschema 3e ronde (Flashscore, 24 dec): per sessie, in dezelfde volgorde als de r3-sessies in SESSIONS
+const R3_PLAY = [
+  "Adam Gawlas|Jermaine Wattimena;Cor Dekker|Kevin Doets;Callan Rydz|Rob Cross",
+  "Martin Schindler|Krzysztof Ratajski;Beau Greaves|Jack Drayton;Luke Littler|Scott Williams",
+  "Alan Soutar|Niko Springer;Archie Self|Andrew Gilding;Justin Hood|Gary Anderson",
+  "Ross Smith|Niels Zonneveld;Luke Humphries|Ritchie Edhouse;Gian van Veen|Daryl Gurney",
+  "Cam Crabtree|Man Lok Leung;Max Hopp|Dave Chisnall;Stephen Bunting|Raymond van Barneveld",
+  "Michael van Gerwen|Ryan Joyce"
+];
 
 // Land per darter; de vlaggen staan in de map flags/ (bron: flag-icons, MIT-licentie)
 const COUNTRIES = [
@@ -873,7 +882,14 @@ const r2Schedule = () => {
     return { id: "r2-" + pairKey(p1, p2).replace(/[^a-z]+/g, "-"), round: "r2", p1, p2, time: slots[i].time };
   }));
 };
-const fullSchedule = () => [...r1Schedule(), ...r2Schedule()];
+const r3Schedule = () => {
+  const slots = SESSIONS.filter(s => s.round === "r3");
+  return R3_PLAY.flatMap((list, i) => list.split(";").filter(Boolean).map(pair => {
+    const [p1, p2] = pair.split("|");
+    return { id: "r3-" + pairKey(p1, p2).replace(/[^a-z]+/g, "-"), round: "r3", p1, p2, time: slots[i].time };
+  }));
+};
+const fullSchedule = () => [...r1Schedule(), ...r2Schedule(), ...r3Schedule()];
 let playOrder;
 const orderOf = m => (playOrder ||= new Map(fullSchedule().map((g, i) => [pairKey(g.p1, g.p2), i]))).get(pairKey(m.p1, m.p2)) ?? 99;
 // Nog niet (goed) verwerkt: de wedstrijd ontbreekt, of heeft nog geen sessie. Een tijd die later met de hand is aangepast, blijft staan
