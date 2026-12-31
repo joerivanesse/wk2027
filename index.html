@@ -432,6 +432,74 @@
   :root[data-theme="dark"] .nopick { background:#4a5876; }
   :root[data-theme="dark"] :is(#next, .podium) { box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); }
   [hidden] { display:none !important; }
+  /* Recap: schermvullende story, altijd donker */
+  .recapbtn { display:block; width:100%; margin:0 0 10px; padding:14px 16px; border:0; border-radius:16px; color:#fff; text-align:left; font-weight:800; font-size:1.1rem; line-height:1.2;
+              background:radial-gradient(circle at 92% 20%, #e09a14 0 6px, transparent 7px), linear-gradient(135deg, #7048e8, #3b78d0 60%, #249a94); box-shadow:0 8px 22px rgba(80,90,230,.35); }
+  .recapbtn small { margin-top:3px; color:#e6ecff; font-weight:500; font-size:.8rem; }
+  #recap { position:fixed; inset:0; z-index:300; background:#0b1730; color:#fff; }
+  #recap[hidden] { display:none; }
+  .rc-track { display:flex; width:100%; height:100%; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior:contain; outline:0; }
+  .rc-track::-webkit-scrollbar { display:none; }
+  .rc-slide { position:relative; flex:0 0 100%; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow-y:auto; display:flex; flex-direction:column; justify-content:center; gap:14px; padding:max(64px, calc(env(safe-area-inset-top) + 48px)) 22px calc(36px + env(safe-area-inset-bottom));
+              background:radial-gradient(120% 70% at 50% 0%, #2a4a86 0, transparent 60%), linear-gradient(180deg, #0f2146, #0b1730); }
+  .rc-slide > * { max-width:480px; width:100%; margin-left:auto; margin-right:auto; opacity:0; transform:translateY(18px); transition:opacity .5s ease, transform .5s ease; }
+  .rc-slide.in > * { opacity:1; transform:none; }
+  .rc-slide.in > *:nth-child(2) { transition-delay:.08s; } .rc-slide.in > *:nth-child(3) { transition-delay:.16s; } .rc-slide.in > *:nth-child(4) { transition-delay:.24s; } .rc-slide.in > *:nth-child(5) { transition-delay:.32s; } .rc-slide.in > *:nth-child(6) { transition-delay:.4s; }
+  @media (prefers-reduced-motion:reduce) { .rc-slide > * { opacity:1; transform:none; transition:none; } }
+  .rc-bars-top { position:absolute; z-index:2; left:14px; right:14px; top:max(12px, calc(env(safe-area-inset-top) + 8px)); display:flex; gap:4px; pointer-events:none; }
+  .rc-bars-top i { flex:1; height:3px; border-radius:3px; background:#ffffff33; } .rc-bars-top i.on { background:#fff; }
+  button.rc-close { position:absolute; z-index:3; right:10px; top:max(22px, calc(env(safe-area-inset-top) + 18px)); width:40px; min-height:40px; height:40px; padding:0; border:0; border-radius:50%; background:#ffffff1f; color:#fff; font-size:1.6rem; line-height:1; }
+  .rc-slide h1 { margin:0; font-size:clamp(2.6rem, 14vw, 4rem); line-height:1; font-weight:800; letter-spacing:-.02em; white-space:normal; background:linear-gradient(90deg, #fff, #f2c230); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .rc-slide h2 { margin:0; font-size:clamp(1.6rem, 8vw, 2.2rem); line-height:1.05; font-weight:800; letter-spacing:-.01em; color:#fff; }
+  .rc-kick { margin:0; color:#f2c230; font-weight:700; font-size:.82rem; letter-spacing:.1em; text-transform:uppercase; }
+  .rc-note { margin:0; color:#aebbd8; font-size:.8rem; } .rc-hint { margin:8px 0 0; color:#aebbd8; font-size:.85rem; }
+  .rc-slide .mini { width:34px; height:34px; border:2px solid #ffffff55; flex:none; }
+  .rc-slide .pic { width:64px; height:64px; border:3px solid #ffffff55; }
+  .rc-faces { display:flex; gap:10px; } .rc-faces .pic { width:64px; height:64px; }
+  .rc-stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  .rc-stats span { padding:14px 8px; border-radius:16px; background:#ffffff14; text-align:center; font-size:.76rem; color:#aebbd8; }
+  .rc-stats b { display:block; font-size:1.9rem; line-height:1.1; color:#fff; font-variant-numeric:tabular-nums; }
+  .rc-track-rows, .rc-bars, .rc-aw, .rc-kl, .rc-table, .rc-spark, .rc-cc { list-style:none; margin:0; padding:0; }
+  .rc-track-rows { display:flex; flex-direction:column; gap:12px; }
+  .rc-track-rows li { display:flex; align-items:center; gap:10px; }
+  .rc-cells { display:flex; flex:1; gap:2px; min-width:0; } .rc-cells i { flex:1; height:26px; border-radius:4px; background:#ffffff14; } .rc-cells i.on { background:var(--c); box-shadow:0 0 10px var(--c); }
+  .rc-track-rows b { min-width:38px; text-align:right; font-size:1.2rem; font-variant-numeric:tabular-nums; } .rc-track-rows b small { display:inline; color:#aebbd8; font-size:.7rem; margin-left:1px; }
+  .rc-axis { display:flex; justify-content:space-between; margin:-6px auto 0; padding:0 48px 0 44px; color:#aebbd8; font-size:.7rem; }
+  .rc-facts { display:flex; flex-direction:column; gap:6px; } .rc-facts p { margin:0; padding:12px 14px; border-radius:14px; background:#ffffff14; font-size:.92rem; } .rc-facts b { color:#f2c230; }
+  .rc-bars { display:flex; flex-direction:column; gap:12px; } .rc-bars li { display:flex; align-items:center; gap:10px; }
+  .rc-bar { flex:1; height:22px; border-radius:99px; background:#ffffff14; overflow:hidden; } .rc-bar i { display:block; height:100%; width:0; border-radius:99px; background:var(--c); transition:width 1s cubic-bezier(.2,.8,.2,1) .3s; }
+  .rc-slide.in .rc-bar i { width:var(--w); } .rc-bars b { min-width:42px; text-align:right; font-size:1.2rem; }
+  .rc-big { padding:18px; border-radius:20px; text-align:center; background:linear-gradient(135deg, #e09a14, #b5651d); }
+  .rc-big.alt { background:linear-gradient(135deg, #7048e8, #3b78d0); }
+  .rc-big small { color:#fff; opacity:.85; font-size:.8rem; } .rc-big b { display:block; font-size:3rem; line-height:1.1; } .rc-big span { display:inline-flex; align-items:center; gap:8px; font-weight:600; }
+  .rc-big .mini { width:26px; height:26px; }
+  .rc-spark { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .rc-spark li { padding:12px; border-radius:16px; background:#ffffff14; display:flex; flex-direction:column; gap:8px; }
+  .rc-spark .who { display:flex; align-items:center; gap:8px; } .rc-spark .mini { width:28px; height:28px; }
+  .rc-spark svg { width:100%; height:56px; } .rc-spark polyline { fill:none; stroke:var(--c); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; } .rc-spark polygon { fill:var(--c); opacity:.22; }
+  .trend { font-size:.82rem; font-weight:700; } .trend.up { color:#5fd08a; } .trend.down { color:#ff8f8a; } .trend.flat { color:#aebbd8; }
+  .rc-aw { display:flex; flex-direction:column; gap:8px; }
+  .rc-aw li { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:16px; background:#ffffff14; }
+  .rc-aw .ic { font-size:1.7rem; width:34px; text-align:center; } .rc-aw .tx { flex:1; min-width:0; } .rc-aw small { color:#f2c230; font-weight:700; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; }
+  .rc-aw b { display:block; font-size:1.05rem; } .rc-aw em { color:#aebbd8; font-style:normal; font-size:.8rem; } .rc-aw .fc { display:flex; } .rc-aw .fc .mini + .mini { margin-left:-12px; }
+  .rc-quote { padding:14px; border-radius:16px; background:#ffffff14; border-left:4px solid #5fd08a; } .rc-quote.warn { border-left-color:#ff8f8a; }
+  .rc-quote small { color:#aebbd8; } .rc-quote b { display:block; font-size:1.2rem; margin:2px 0; } .rc-quote span { color:#aebbd8; font-size:.8rem; }
+  .rc-trio { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .rc-trio span { padding:12px; border-radius:16px; background:#ffffff14; text-align:center; font-size:.78rem; color:#aebbd8; } .rc-trio b { display:block; font-size:1.9rem; color:#fff; }
+  .rc-cc { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .rc-cc li { display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 8px 12px; border-radius:18px; background:#ffffff14; text-align:center; border-top:4px solid var(--c); }
+  .rc-cc li.out { opacity:.6; filter:grayscale(.7); }
+  .rc-pic { display:block; width:84px; height:84px; border-radius:50%; overflow:hidden; background:#ffffff22; } .rc-ph { display:block; width:100%; height:100%; object-fit:cover; object-position:center top; }
+  .rc-cc b { font-size:.95rem; line-height:1.15; } .rc-pp { font-size:1.5rem; font-weight:800; color:#f2c230; } .rc-cc small { color:#aebbd8; font-size:.72rem; }
+  .rc-cc .by { display:flex; align-items:center; gap:6px; font-size:.8rem; color:#aebbd8; } .rc-cc .by .mini { width:22px; height:22px; border-width:1px; }
+  .rc-kl { display:flex; flex-direction:column; gap:8px; }
+  .rc-kl li { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:4px 10px; padding:10px 12px; border-radius:16px; background:#ffffff14; }
+  .rc-kl li.open { opacity:.7; } .rc-kl .rn { grid-column:1 / -1; color:#f2c230; font-size:.74rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+  .rc-kl .fc { display:flex; } .rc-kl .fc .mini + .mini { margin-left:-12px; } .rc-kl em { font-style:normal; font-weight:800; color:#f2c230; } .rc-kl small { grid-column:1 / -1; color:#aebbd8; }
+  .rc-table { display:flex; flex-direction:column; gap:8px; }
+  .rc-table li { display:flex; align-items:center; gap:12px; padding:12px; border-radius:16px; background:#ffffff14; border-left:4px solid var(--c); }
+  .rc-table li.first { background:linear-gradient(135deg, #e09a1433, #ffffff14); } .rc-table .pos { width:20px; font-weight:800; font-size:1.2rem; color:#f2c230; } .rc-table .nm { flex:1; min-width:0; } .rc-table .nm b { display:block; } .rc-table .nm small { color:#aebbd8; font-size:.74rem; }
+  .rc-table strong { font-size:1.6rem; font-variant-numeric:tabular-nums; }
+  .rc-sign { margin:6px 0 0; text-align:center; font-weight:700; color:#f2c230; }
 </style>
 </head>
 <body class="login">
@@ -483,6 +551,7 @@
     <div id="results"></div>
   </section>
   </div>
+  <div id="recap" hidden role="dialog" aria-label="Recap"></div>
   <div id="champInfo" popover role="dialog" aria-label="Uitleg kampioenspunten"></div>
   <div id="kingInfo" popover role="dialog" aria-label="Uitleg Rondekoning"></div>
 </main>
@@ -1315,13 +1384,216 @@ function renderStandings(done) {
       <div class="rbottom"><small>${r.exact + r.winner} goed (waarvan ${r.exact} exact)${r.bonus || r.king ? `<br>${[r.bonus ? `+${r.bonus} kampioen` : "", r.king ? `+${r.king} koning` : ""].filter(Boolean).join(" · ")}` : ""}</small><span class="form" aria-label="Laatste wedstrijden">${form}</span></div></li>`;
   }).join("");
   $("standings").innerHTML = `<div class="dayhead"><span>Tussenstand</span><span class="pill">${done.length} gespeeld</span></div>` +
-    (me === ADMIN && done.length ? `<button type="button" class="share" id="shareBtn">Deel stand</button>` : "") +
+    (me === ADMIN && done.length ? `<button type="button" class="recapbtn" id="recapBtn"><span>De recap</span><small>Alle data van de WK in een story \u203a</small></button><button type="button" class="share" id="shareBtn">Deel stand</button>` : "") +
     podium(table, leader > 0) +
     (done.length ? `<ol>${rows}</ol>
       ${kingList(done)}${championList(done)}${dayWinners(done)}`
     : `<p class="note">Na de eerste uitslag verschijnen hier de punten, de vorm en het verloop.</p>${kingList(done)}${championList(done)}`);
   syncDays();
 }
+
+// ---------- Recap (alleen beheerder): swipebare story met alle data tot nu toe ----------
+const matchLabel = m => `${sur(m.p1)} \u2013 ${sur(m.p2)} ${m.s1}-${m.s2}`;
+const nameList = list => list.length > 1 ? `${list.slice(0, -1).join(", ")} en ${list.at(-1)}` : list[0] || "";
+function recapData(done) {
+  const days = [...new Set(done.map(([, m]) => dayOf(m.start)))].sort();
+  const perDay = days.map(d => {
+    const today = done.filter(([, m]) => dayOf(m.start) === d);
+    const table = ranking(done.filter(([, m]) => dayOf(m.start) <= d));
+    const pts = Object.fromEntries(PLAYERS.map(n => [n, today.reduce((s, [id, m]) => s + score(m, predictionFor(id, n)), 0)]));
+    const best = Math.max(...Object.values(pts));
+    return { d, n: today.length, table, pts, best, winners: best ? PLAYERS.filter(n => pts[n] === best) : [], leaders: table.filter(r => r.pos === 1 && r.points > 0).map(r => r.name) };
+  });
+  // wie stond wanneer aan kop, en hoe vaak wisselde de leiding
+  const lead = Object.fromEntries(PLAYERS.map(n => [n, { days: 0, reign: 0 }]));
+  const run = Object.fromEntries(PLAYERS.map(n => [n, 0]));
+  let changes = 0, prev = "";
+  perDay.forEach(k => {
+    const key = k.leaders.join("|");
+    if (prev && key !== prev && !k.leaders.every(n => prev.split("|").includes(n))) changes++;
+    prev = key;
+    PLAYERS.forEach(n => {
+      run[n] = k.leaders.includes(n) ? run[n] + 1 : 0;
+      if (k.leaders.includes(n)) lead[n].days++;
+      lead[n].reign = Math.max(lead[n].reign, run[n]);
+    });
+  });
+  // reeksen, treffers en solo-tips
+  const streak = (name, good) => {
+    let n = 0, best = { n: 0 };
+    for (const [id, m] of done) {
+      const p = predictionFor(id, name);
+      if (!p) continue;
+      if ((score(m, p) > 0) === good) { n++; if (n > best.n) best = { n, to: m }; } else n = 0;
+    }
+    return best;
+  };
+  const roundIx = m => Object.keys(ROUNDS).indexOf(m.round);
+  const solo = [], nobody = [], everybody = [];
+  for (const [id, m] of done) {
+    const ps = PLAYERS.filter(n => predictionFor(id, n));
+    if (ps.length < 3) continue;
+    const ok = ps.filter(n => score(m, predictionFor(id, n)) > 0);
+    if (ok.length === 1) solo.push({ name: ok[0], m });
+    else if (!ok.length) nobody.push(m);
+    else if (ok.length === ps.length) everybody.push(m);
+  }
+  const bigFirst = (a, b) => roundIx(b.m || b) - roundIx(a.m || a) || (b.m || b).start.localeCompare((a.m || a).start);
+  solo.sort(bigFirst); nobody.sort((a, b) => bigFirst({ m: a }, { m: b }));
+  const players = PLAYERS.map(name => {
+    let exact = 0, good = 0, asked = 0;
+    for (const [id, m] of done) { const p = predictionFor(id, name); if (!p) continue; asked++; const s = score(m, p); if (s) good++; if (s === POINTS.exact) exact++; }
+    const share = perDay.map(k => k.n ? k.pts[name] / (k.n * POINTS.exact) * 100 : 0);
+    const third = Math.max(1, Math.floor(share.length / 3)), avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+    const diff = share.length >= 4 ? avg(share.slice(-third)) - avg(share.slice(0, third)) : 0;
+    return { name, exact, good, asked, rate: asked ? Math.round(good / asked * 100) : 0, share, trend: diff > 8 ? "up" : diff < -8 ? "down" : "flat",
+      dayWins: perDay.filter(k => k.winners.includes(name)).length, bestDay: perDay.reduce((b, k) => k.pts[name] > b.pts ? { pts: k.pts[name], d: k.d } : b, { pts: 0, d: "" }),
+      hot: streak(name, true), cold: streak(name, false), solo: solo.filter(s => s.name === name).length, lead: lead[name] };
+  });
+  // wat kan er nog: resterende wedstrijden en kampioenspunten van darters die nog meedoen
+  const left = Object.entries(state.matches).filter(([, m]) => !m.tbd && !hasResult(m));
+  const table = ranking(done), top = table[0].points;
+  const lost = new Set(done.map(([, m]) => plain(winnerOf(m) === m.p1 ? m.p2 : m.p1)));
+  const chances = table.map(r => {
+    const pick = championOf(r.name);
+    const alive = !!pick && !lost.has(plain(pick));
+    const extra = alive ? left.filter(([, m]) => [m.p1, m.p2].some(x => plain(x) === plain(pick))).reduce((s, [, m]) => s + CHAMPION.perRound[m.round] * factor(pick), 0) : 0;
+    const max = left.length * POINTS.exact + extra;
+    return { ...r, max, possible: r.points + max >= top };
+  });
+  return { days, perDay, players, changes, solo, nobody, everybody, left, table: chances, top, matches: done.length, predictions: done.reduce((n, [id]) => n + PLAYERS.filter(p => predictionFor(id, p)).length, 0), lost };
+}
+
+function recapHtml(done) {
+  const R = recapData(done), by = name => R.players.find(p => p.name === name);
+  const faces = (names, cls = "mini") => names.map(n => avatar(n, cls)).join("");
+  const dlabel = d => new Date(d + "T12:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+  const top = (key, min = 1) => { const best = Math.max(...R.players.map(p => key(p))); return best >= min ? { best, names: R.players.filter(p => key(p) === best).map(p => p.name) } : null; };
+  const slide = (cls, body) => `<section class="rc-slide ${cls}">${body}</section>`;
+  const slides = [];
+
+  // 1. intro
+  slides.push(slide("rc-intro", `<p class="rc-kick">WK Darts Pool 2027</p><h1>De recap</h1>
+    <div class="rc-faces">${faces(PLAYERS, "pic")}</div>
+    <div class="rc-stats"><span><b data-count="${R.matches}">0</b>wedstrijden</span><span><b data-count="${R.predictions}">0</b>voorspellingen</span><span><b data-count="${R.days.length}">0</b>speeldagen</span></div>
+    <p class="rc-hint">Tik of swipe \u203a</p>`));
+
+  // 2. strijd om de kop
+  const order = [...R.players].sort((a, b) => b.lead.days - a.lead.days || a.name.localeCompare(b.name));
+  const reign = top(p => p.lead.reign);
+  slides.push(slide("rc-lead", `<p class="rc-kick">De strijd om de koppositie</p><h2>Wie stond wanneer aan kop?</h2>
+    <ul class="rc-track-rows">${order.map(p => `<li style="--c:${colorOf(p.name)}">${avatar(p.name, "mini")}<span class="rc-cells">${R.perDay.map(k => `<i class="${k.leaders.includes(p.name) ? "on" : ""}" title="${dlabel(k.d)}"></i>`).join("")}</span><b>${p.lead.days}<small>d</small></b></li>`).join("")}</ul>
+    <div class="rc-axis"><span>${dlabel(R.days[0])}</span><span>${dlabel(R.days.at(-1))}</span></div>
+    <div class="rc-facts"><p>De leiding wisselde <b>${R.changes}\u00d7</b></p>${reign ? `<p>Langste reeks aan kop: <b>${esc(nameList(reign.names))}</b>, ${reign.best} ${reign.best === 1 ? "dag" : "dagen"} achter elkaar</p>` : ""}</div>`));
+
+  // 3. dagwinnaars
+  const maxWins = Math.max(1, ...R.players.map(p => p.dayWins)), bestDay = R.players.reduce((b, p) => p.bestDay.pts > b.bestDay.pts ? p : b, R.players[0]);
+  slides.push(slide("rc-days", `<p class="rc-kick">Dag na dag</p><h2>De dagwinnaars</h2>
+    <ul class="rc-bars">${[...R.players].sort((a, b) => b.dayWins - a.dayWins).map(p => `<li style="--c:${colorOf(p.name)}">${avatar(p.name, "mini")}<span class="rc-bar"><i style="--w:${p.dayWins / maxWins * 100}%"></i></span><b>${p.dayWins}\u00d7</b></li>`).join("")}</ul>
+    ${bestDay.bestDay.pts ? `<div class="rc-big"><small>Beste dag van de WK</small><b>${bestDay.bestDay.pts} pt</b><span>${avatar(bestDay.name, "mini")} ${esc(bestDay.name)} op ${dlabel(bestDay.bestDay.d)}</span></div>` : ""}`));
+
+  // 4. trends
+  const arrow = { up: ["\u2197", "Steeds scherper"], down: ["\u2198", "Zakt weg"], flat: ["\u2192", "Constant"] };
+  slides.push(slide("rc-trends", `<p class="rc-kick">Wie ging wanneer goed?</p><h2>De vorm per speler</h2>
+    <ul class="rc-spark">${R.players.map(p => {
+      const n = p.share.length, pts = p.share.map((v, i) => `${n > 1 ? (i / (n - 1) * 120).toFixed(1) : 60},${(34 - v / 100 * 30).toFixed(1)}`).join(" ");
+      return `<li style="--c:${colorOf(p.name)}"><span class="who">${avatar(p.name, "mini")}<b>${esc(p.name)}</b></span>
+        <svg viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,36 ${pts} 120,36"/><polyline points="${pts}"/></svg>
+        <span class="trend ${p.trend}">${arrow[p.trend][0]} ${arrow[p.trend][1]}</span></li>`;
+    }).join("")}</ul><p class="rc-note">Hoogte = deel van de maximale punten per speeldag</p>`));
+
+  // 4b. sensaties: grootste verrassingen volgens de wereldranglijst, en hoeveel van jullie het zagen aankomen
+  const place = n => rankOf.get(plain(n)) ?? 150;
+  const upsets = done.map(([id, m]) => { const w = winnerOf(m), l = w === m.p1 ? m.p2 : m.p1; return { id, m, w, l, gap: place(w) - place(l) }; })
+    .filter(u => u.gap > 0 && place(u.l) <= SEEDS).sort((a, b) => b.gap - a.gap).slice(0, 3);
+  const seedsOut = new Set(done.map(([, m]) => winnerOf(m) === m.p1 ? m.p2 : m.p1).filter(n => place(n) <= SEEDS).map(plain)).size;
+  if (upsets.length) slides.push(slide("rc-upsets", `<p class="rc-kick">Wat er allemaal gebeurde</p><h2>De sensaties van de WK</h2>
+    <div class="rc-big alt"><small>Geplaatste darters die naar huis gingen</small><b data-count="${seedsOut}">0</b><span>van de ${SEEDS} geplaatste spelers</span></div>
+    <ul class="rc-aw">${upsets.map(u => {
+      const saw = PLAYERS.filter(n => { const p = predictionFor(u.id, n); return p && (p.s1 > p.s2) === (u.m.s1 > u.m.s2); });
+      return `<li><span class="tx"><small>${ROUNDS[u.m.round].name}</small><b>${esc(u.w)} won van ${esc(u.l)}</b><em>${u.m.s1}-${u.m.s2} \u00b7 ${saw.length ? `zagen het aankomen: ${esc(nameList(saw))}` : "niemand zag het aankomen"}</em></span><span class="fc">${faces(saw)}</span></li>`;
+    }).join("")}</ul>`));
+
+  // 5. prijzenkast
+  const awards = [
+    ["\u{1F451}", "Dagkampioen", top(p => p.dayWins), v => `${v}\u00d7 dagwinnaar`],
+    ["\u{1F3AF}", "Exact-koning", top(p => p.exact), v => `${v}\u00d7 exact goed`],
+    ["\u{1F525}", "Reeksmeester", top(p => p.hot.n), (v, p) => `${v} goed op rij`],
+    ["\u{1F9CA}", "Pechvogel", top(p => p.cold.n, 2), v => `${v} mis op rij`],
+    ["\u{1F9E0}", "Solo-slimmerik", top(p => p.solo), v => `${v}\u00d7 als enige gelijk`],
+    ["\u{1F4C8}", "Scherpste schutter", top(p => p.rate), v => `${v}% goed`]
+  ].filter(a => a[2]);
+  slides.push(slide("rc-awards", `<p class="rc-kick">En de prijs gaat naar\u2026</p><h2>De prijzenkast</h2>
+    <ul class="rc-aw">${awards.map(([icon, title, t, text]) => `<li><span class="ic">${icon}</span><span class="tx"><small>${title}</small><b>${esc(nameList(t.names))}</b><em>${text(t.best)}</em></span><span class="fc">${faces(t.names)}</span></li>`).join("")}</ul>`));
+
+  // 6. stoutste en slimste tips
+  const soloBy = R.players.filter(p => p.solo).sort((a, b) => b.solo - a.solo), s1 = R.solo[0], n1 = R.nobody[0];
+  slides.push(slide("rc-solo", `<p class="rc-kick">Tips onder de loep</p><h2>Alleen jij zag het</h2>
+    ${soloBy.length ? `<ul class="rc-bars">${soloBy.map(p => `<li style="--c:${colorOf(p.name)}">${avatar(p.name, "mini")}<span class="rc-bar"><i style="--w:${p.solo / soloBy[0].solo * 100}%"></i></span><b>${p.solo}\u00d7</b></li>`).join("")}</ul>` : `<p class="rc-note">Nog geen wedstrijd waarin maar \u00e9\u00e9n iemand gelijk had.</p>`}
+    ${s1 ? `<div class="rc-quote"><small>Slimste tip: alleen ${esc(s1.name)} had het goed</small><b>${esc(matchLabel(s1.m))}</b><span>${ROUNDS[s1.m.round].name}</span></div>` : ""}
+    <div class="rc-trio"><span><b>${R.everybody.length}</b>iedereen goed</span><span><b>${R.nobody.length}</b>iedereen mis</span></div>
+    ${n1 ? `<div class="rc-quote warn"><small>Grootste verrassing: iedereen zat ernaast</small><b>${esc(matchLabel(n1))}</b><span>${ROUNDS[n1.round].name}</span></div>` : ""}`));
+
+  // 7. kampioenskeuzes
+  const champs = PLAYERS.map(name => ({ name, pick: championOf(name) })).filter(c => c.pick);
+  if (champs.length) {
+    const cards = champs.map(c => {
+      const photo = photoOf(c.pick).replace('class="dphoto"', 'class="rc-ph"').replace('width="22" height="22"', 'width="96" height="96"');
+      const out = R.lost.has(plain(c.pick)), pts = championBonus(done, c.name);
+      return `<li class="${out ? "out" : ""}" style="--c:${colorOf(c.name)}"><span class="rc-pic">${photo}</span><b>${esc(c.pick)}</b><span class="rc-pp">+${pts} pt</span><small>${out ? "Uitgeschakeld" : "Nog in het toernooi"}</small><span class="by">${avatar(c.name, "mini")}${esc(c.name)}</span></li>`;
+    }).join("");
+    slides.push(slide("rc-champs", `<p class="rc-kick">De wereldkampioen-gok</p><h2>Wie leverde wat op?</h2><ul class="rc-cc">${cards}</ul>`));
+  }
+
+  // 8. rondekoningen
+  const kings = kingRounds(done);
+  slides.push(slide("rc-kings", `<p class="rc-kick">+${KING_BONUS} punten per ronde</p><h2>De rondekoningen</h2>
+    <ul class="rc-kl">${kings.map(k => `<li class="${k.complete ? "" : "open"}"><span class="rn">${esc(k.name)}</span>${k.leaders.length ? `<span class="fc">${faces(k.leaders)}</span><b>${esc(nameList(k.leaders))}</b><em>${k.best} pt</em>` : `<span class="rc-note">Nog niemand</span>`}<small>${k.complete ? "" : "Nog bezig"}</small></li>`).join("")}</ul>`));
+
+  // 9. eindstand
+  const lastDay = R.perDay.at(-1), diffText = r => r.pos === 1 ? "Koploper" : `${R.top - r.points} pt achter`;
+  slides.push(slide("rc-final", `<p class="rc-kick">${R.left.length ? `Nog ${R.left.length} ${R.left.length === 1 ? "wedstrijd" : "wedstrijden"} te gaan` : "Het is gedaan"}</p><h2>De stand voor de finale</h2>
+    <ol class="rc-table">${R.table.map(r => `<li class="${r.pos === 1 ? "first" : ""}" style="--c:${colorOf(r.name)}"><span class="pos">${r.pos}</span>${avatar(r.name, "mini")}<span class="nm"><b>${esc(r.name)}</b><small>${diffText(r)}${R.left.length ? (r.possible ? " \u00b7 nog in de race" : " \u00b7 rekenkundig kansloos") : ""}</small></span><strong>${r.points}</strong></li>`).join("")}</ol>
+    ${R.left.length ? `<p class="rc-note">Nog te verdienen: maximaal ${R.table[0].max} pt voor de koploper</p>` : ""}
+    <p class="rc-sign">Geniet van de finale \u{1F3AF}</p>`));
+  return slides.join("");
+}
+
+let rcCleanup = null;
+function openRecap() {
+  const done = Object.entries(state.matches).filter(([, m]) => hasResult(m)).sort((a, b) => a[1].start.localeCompare(b[1].start));
+  if (!done.length) return;
+  const el = $("recap"), prevOverflow = document.body.style.overflow;
+  el.innerHTML = `<div class="rc-bars-top" aria-hidden="true"></div><button type="button" class="rc-close" id="recapClose" aria-label="Sluiten">\u00d7</button><div class="rc-track" tabindex="0">${recapHtml(done)}</div>`;
+  el.hidden = false; document.body.style.overflow = "hidden";
+  const track = el.querySelector(".rc-track"), slides = [...track.children], bars = el.querySelector(".rc-bars-top");
+  bars.innerHTML = slides.map(() => "<i></i>").join("");
+  let current = -1;
+  const countUp = s => s.querySelectorAll("[data-count]").forEach(n => {
+    const to = +n.dataset.count, t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 900); n.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  const sync = () => {
+    const i = Math.round(track.scrollLeft / track.clientWidth);
+    if (i === current) return;
+    current = i;
+    slides.forEach((s, j) => s.classList.toggle("in", j === i));
+    [...bars.children].forEach((b, j) => b.classList.toggle("on", j <= i));
+    countUp(slides[i]);
+  };
+  const go = i => track.scrollTo({ left: Math.max(0, Math.min(slides.length - 1, i)) * track.clientWidth, behavior: "smooth" });
+  const onScroll = () => sync();
+  const onClick = e => {
+    if (e.target.closest("button")) return;
+    const x = e.clientX / innerWidth; go(current + (x < .3 ? -1 : 1));
+  };
+  const onKey = e => { if (e.key === "ArrowRight") go(current + 1); else if (e.key === "ArrowLeft") go(current - 1); else if (e.key === "Escape") closeRecap(); };
+  track.addEventListener("scroll", onScroll, { passive: true }); track.addEventListener("click", onClick); document.addEventListener("keydown", onKey);
+  rcCleanup = () => { track.removeEventListener("scroll", onScroll); document.removeEventListener("keydown", onKey); document.body.style.overflow = prevOverflow; };
+  sync(); track.focus({ preventScroll: true });
+}
+function closeRecap() { rcCleanup?.(); rcCleanup = null; $("recap").hidden = true; $("recap").innerHTML = ""; }
 
 // ---------- Stand delen (alleen beheerder): mooie afbeelding voor de groepsapp ----------
 async function standImage() {
@@ -1626,6 +1898,8 @@ document.addEventListener("click", e => {
   if (!b) return;
   if (b.dataset.tab) showTab(b.dataset.tab);
   if (b.id === "shareBtn") shareStandings();
+  if (b.id === "recapBtn") openRecap();
+  if (b.id === "recapClose") closeRecap();
   if (b.dataset.bround) {
     bracketRound = b.dataset.bround; render();
     // vanaf een vakje rechts naar die partij springen, anders bovenaan beginnen
