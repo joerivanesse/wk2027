@@ -238,7 +238,10 @@
   .duel .picks { flex:none; order:0; justify-content:center; margin:0; padding:0 0 0 8px; }
   .dfoot { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 10px; margin-top:14px; }
   .dfoot .dstate { display:inline-block; padding:7px 16px; border-radius:99px; font-size:.84rem; font-weight:700; white-space:nowrap; color:#fff; }
-  .dstate.empty { background:#fff7ee; color:#b35a0a; border:2px dashed #d9731a; padding:5px 14px; }
+  .duel.todo { border-color:#d9731a; box-shadow:0 0 0 3px rgba(217,115,26,.22), var(--shadow); }
+  .dstate.empty { padding:10px 22px; background:#d9731a; color:#fff; font-size:.95rem; box-shadow:0 4px 12px rgba(217,115,26,.4); animation:nudge 1.8s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform:none; } 50% { transform:scale(1.045); } }
+  @media (prefers-reduced-motion:reduce) { .dstate.empty { animation:none; } }
   .dstate.filled { background:var(--blue); }
   .dstate.closed { background:var(--line); color:var(--muted); }
   .dfoot > small { flex:1 0 100%; text-align:center; }
@@ -247,7 +250,6 @@
   .duelpick > div > small { text-align:center; font-weight:600; }
   .duelpick .scores { grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); margin-bottom:0; }
   .duel .details p { align-items:center; }
-  :root[data-theme="dark"] .dstate.empty { background:#3a2a17; color:#f3b36b; }
   :root[data-theme="dark"] .dface, :root[data-theme="dark"] .dside.pick .dface { --card:#18223a; }
   .details { margin:0 0 16px; font-size:.9rem; }
   .details small { margin:4px 0 6px; }
@@ -1038,7 +1040,7 @@ function duelRow([id, m]) {
   };
   const mid = done ? `<b class="dscore">${m.s1}-${m.s2}</b><small>uitslag</small>` : mine ? `<b class="dscore mine">${mine.s1}-${mine.s2}</b><small>jouw tip</small>` : `<b class="dvs">VS</b>`;
   const state = done ? `<span class="dstate ${pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none"}">${pts ? "+" : ""}${pts} pt</span>`
-    : open ? (mine ? `<span class="dstate filled">✓ Ingevuld · tik om te wijzigen</span>` : `<span class="dstate empty">Tik om je uitslag te kiezen</span>`)
+    : open ? (mine ? `<span class="dstate filled">✓ Ingevuld · tik om te wijzigen</span>` : `<span class="dstate empty">Kies je uitslag ›</span>`)
     : `<span class="dstate closed">${hasStarted(m) ? "Bezig" : "Gesloten"}</span>`;
   let details = "";
   if (expanded && open) {
@@ -1053,7 +1055,7 @@ function duelRow([id, m]) {
       return `<p class="${cls}"><span class="who">${avatar(name, "mini")}${esc(name)}</span><span>${p ? `${p.s1}-${p.s2} <em class="pickname">${esc(sur(p.s1 > p.s2 ? m.p1 : m.p2))}</em>` : "–"}${done ? ` · ${n} pt` : ""}</span></p>`;
     }).join("");
   }
-  return `<article class="match duel ${id === savedId ? "saved" : ""}">
+  return `<article class="match duel ${id === savedId ? "saved" : ""}${open && !mine ? " todo" : ""}">
     <button type="button" class="duelbtn" data-open="${esc(id)}" aria-expanded="${expanded}">
       <span class="duelgrid">${side(m.p1, true)}<span class="dmid">${mid}</span>${side(m.p2, false)}</span>
       <span class="dfoot">${state}<small>${sub}</small></span>
