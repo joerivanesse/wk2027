@@ -236,6 +236,20 @@
   .dscore { font-size:1.45rem; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .dscore.mine { color:var(--blue); }
   .duel .picks { flex:none; order:0; justify-content:center; margin:0; padding:0 0 0 8px; }
+  .vchips { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; max-width:100%; }
+  .vchip { display:inline-flex; align-items:center; gap:4px; padding:2px 8px 2px 3px; border:1px solid var(--line); border-radius:99px; background:var(--card); font-size:.8rem; line-height:1; }
+  .vchip .mini { width:24px; height:24px; flex:none; }
+  .vchip b { font-weight:700; font-variant-numeric:tabular-nums; }
+  .vchip i { margin-left:1px; font-size:.7rem; font-style:normal; font-weight:800; }
+  .vchip.exact { border-color:#7048e8; background:#7048e8; color:#fff; }
+  .vchip.win { border-color:#2f9461; background:#2f9461; color:#fff; }
+  .vchip.miss { color:var(--muted); background:var(--soft); } .vchip.miss b { text-decoration:line-through; font-weight:500; }
+  .dvotes { display:flex; justify-content:center; gap:14px; width:100%; }
+  .dv { position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .dv .mini { width:36px; height:36px; opacity:.38; filter:grayscale(1); outline:2px dashed var(--muted); outline-offset:2px; }
+  .dv.in .mini { opacity:1; filter:none; outline:2px solid #2f9461; }
+  .dv small { margin:0; font-size:.68rem; color:var(--muted); } .dv.in small { color:var(--text); font-weight:600; }
+  .dv .vtick { position:absolute; right:-5px; top:-4px; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; border:2px solid var(--card); background:#2f9461; color:#fff; font-size:.58rem; font-style:normal; font-weight:800; line-height:1; }
   .dfoot { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 10px; margin-top:14px; }
   .dfoot .dstate { display:inline-block; padding:7px 16px; border-radius:99px; font-size:.84rem; font-weight:700; white-space:nowrap; color:#fff; }
   .duel.todo { border-color:#d9731a; box-shadow:0 0 0 3px rgba(217,115,26,.22), var(--shadow); }
@@ -1015,18 +1029,23 @@ const KO_ROUNDS = ["qf", "sf", "f"];
 function duelRow([id, m]) {
   const done = hasResult(m), open = !isClosed(m) && !done, expanded = id === openId;
   const round = ROUNDS[m.round], mine = predictionFor(id, me), pts = score(m, mine);
-  const voted = PLAYERS.filter(p => predictionFor(id, p));
-  const sub = open ? (voted.length === PLAYERS.length ? "Iedereen heeft deze wedstrijd voorspeld" : voted.length ? "Voorspeld: " + voted.map(esc).join(", ") : "Nog niemand heeft voorspeld")
-                   : (mine ? `Jouw voorspelling: ${mine.s1}-${mine.s2}` : "Geen voorspelling van jou");
+  const voted = PLAYERS.filter(p => predictionFor(id, p)), missing = PLAYERS.filter(p => !predictionFor(id, p));
+  const sub = open ? (voted.length === PLAYERS.length ? "Iedereen heeft getipt" : `${voted.length} van ${PLAYERS.length} hebben getipt`)
+                   : (missing.length && missing.length < PLAYERS.length ? `Geen tip van ${missing.join(", ")}` : "");
   const choosers = first => {
     if (open) return "";
     const list = PLAYERS.map(name => ({ name, p: predictionFor(id, name) })).filter(({ p }) => p && (p.s1 > p.s2) === first);
     if (!list.length) return "";
-    return `<span class="picks" role="img" aria-label="Gekozen door ${list.map(c => esc(c.name)).join(", ")}">` + list.map(({ name, p }) => {
+    return `<span class="vchips" role="img" aria-label="Gekozen door ${list.map(c => esc(c.name)).join(", ")}">` + list.map(({ name, p }) => {
       const n = score(m, p);
-      return avatar(name, "mini " + (!done ? "" : n === POINTS.exact ? "hit-exact" : n ? "hit-winner" : "miss"));
+      return `<span class="vchip ${!done ? "" : n === POINTS.exact ? "exact" : n ? "win" : "miss"}" title="${esc(name)}">${avatar(name, "mini")}<b>${p.s1}-${p.s2}</b>${done ? `<i>+${n}</i>` : ""}</span>`;
     }).join("") + `</span>`;
   };
+  // voor de deadline: wie heeft al getipt (de tips zelf blijven verborgen)
+  const votes = !open ? "" : `<span class="dvotes">` + PLAYERS.map(name => {
+    const v = !!predictionFor(id, name);
+    return `<span class="dv ${v ? "in" : ""}" title="${esc(name)}${v ? " heeft getipt" : " nog niet"}">${avatar(name, "mini")}${v ? `<i class="vtick">✓</i>` : ""}<small>${esc(name)}</small></span>`;
+  }).join("") + `</span>`;
   const side = (name, first) => {
     const land = countryOf.get(plain(name)), rank = rankOf.get(plain(name));
     const [firstName, ...rest] = name.split(" "), surname = rest.join(" ") || firstName;
@@ -1058,7 +1077,7 @@ function duelRow([id, m]) {
   return `<article class="match duel ${id === savedId ? "saved" : ""}${open && !mine ? " todo" : ""}">
     <button type="button" class="duelbtn" data-open="${esc(id)}" aria-expanded="${expanded}">
       <span class="duelgrid">${side(m.p1, true)}<span class="dmid">${mid}</span>${side(m.p2, false)}</span>
-      <span class="dfoot">${state}<small>${sub}</small></span>
+      <span class="dfoot">${votes}${state}${sub ? `<small>${sub}</small>` : ""}</span>
     </button>
     ${details ? `<div class="details">${details}</div>` : ""}</article>`;
 }
