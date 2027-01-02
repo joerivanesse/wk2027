@@ -433,6 +433,51 @@
   :root[data-theme="dark"] :is(#next, .podium) { box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); }
   [hidden] { display:none !important; }
   /* Recap: schermvullende story, altijd donker */
+
+  /* Duelkaart, tweede ronde: hero met grote vervaagde foto's, winnaar kiezen in twee stappen */
+  .match.duel { padding:10px 10px 14px; overflow:hidden; position:relative; }
+  .hero { position:relative; display:block; height:228px; overflow:hidden; border-radius:18px; background:linear-gradient(135deg, #16386e, #0b1730); color:#fff; isolation:isolate; }
+  .hbg { position:absolute; z-index:-2; top:0; bottom:0; width:57%; background-size:cover; background-position:center 12%; filter:blur(.7px) saturate(1.2) contrast(1.04); transition:filter .25s; }
+  .hbg.l { left:0; clip-path:polygon(0 0, 100% 0, 84% 100%, 0 100%); } .hbg.r { right:0; clip-path:polygon(16% 0, 100% 0, 100% 100%, 0 100%); }
+  .hshade { position:absolute; z-index:-1; inset:0; background:linear-gradient(180deg, rgba(8,20,46,0) 38%, rgba(8,20,46,.92) 100%); }
+  .hero::after { content:""; position:absolute; z-index:-1; left:50%; top:0; bottom:0; width:3px; background:linear-gradient(180deg, #ffffff00, #ffffffaa, #ffffff00); transform:translateX(-50%) skewX(-9deg); }
+  .hero[data-l="dim"] .hbg.l, .hero[data-r="dim"] .hbg.r { filter:blur(.7px) grayscale(.85) brightness(.55); }
+  .hero[data-l="lost"] .hbg.l, .hero[data-r="lost"] .hbg.r { filter:blur(.7px) grayscale(1) brightness(.5); }
+  .hero .duelgrid { height:100%; }
+  .hero .dside { position:relative; justify-content:flex-end; gap:6px; padding:10px 4px 14px; height:100%; }
+  .hero .dface { position:absolute; left:6px; right:6px; top:10px; display:flex; justify-content:space-between; align-items:flex-start; width:auto; height:auto; border-radius:0; background:none; box-shadow:none; }
+  .hero .dside:last-child .dface { flex-direction:row-reverse; }
+  .hero .dface::before { content:none; }
+  .hero .dface .flag, .hero .dface .seed { position:static; margin:0; }
+  .hero .dface .flag { width:30px; height:22px; border:2px solid #fff; border-radius:5px; } .hero .dface .seed { background:#f2c230; color:#0b1730; }
+  .hero .dname { text-align:center; } .hero .dname small { color:#dfe8ff; font-size:.82rem; } .hero .dname b { color:#fff; font-size:1.25rem; text-shadow:0 2px 10px rgba(0,0,0,.7); }
+  .hero .dside.dim, .hero .dside.lost { opacity:1; filter:none; }
+  .hero .dside.won .dface, .hero .dside.pick .dface, .hero .dside.dim .dface, .hero .dside.lost .dface { box-shadow:none; }
+  .dtag { display:inline-block; margin-top:2px; padding:3px 9px; border-radius:99px; white-space:nowrap; font-size:.66rem; font-weight:800; letter-spacing:.03em; text-transform:uppercase; background:#5b8def; color:#fff; box-shadow:0 0 16px #5b8def; }
+  .dtag.gold { background:#f2c230; color:#0b1730; box-shadow:0 0 16px #f2c230; }
+  .hero .dmid { height:auto; align-self:center; text-shadow:0 2px 12px rgba(0,0,0,.7); } .hero .dmid small { color:#dfe8ff; }
+  .hero .dvs { color:#fff; font-size:1.3rem; } .hero .dscore { color:#fff; } .hero .dscore.mine { color:#f2c230; }
+  .duel .dpicks { margin-top:12px; } .duel .dpicks > span { display:flex; justify-content:center; }
+  .duel .dfoot { margin-top:12px; }
+  .duel .details { margin:14px 2px 0; padding-top:14px; }
+  .stephead { display:flex; align-items:center; gap:8px; margin:0 0 8px; color:var(--text); font-weight:700; font-size:.92rem; }
+  .stephead i { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--blue); color:#fff; font-size:.78rem; font-style:normal; }
+  .step2 { margin-top:14px; }
+  .wpick { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button.wbtn { display:flex; align-items:center; gap:10px; min-height:0; padding:8px 10px; border:2px solid var(--line); border-radius:16px; background:var(--card); text-align:left; transition:transform .15s, border-color .15s, background .15s; }
+  .wbtn small { display:block; margin:0; color:var(--muted); font-size:.74rem; } .wbtn b { display:block; font-size:.98rem; line-height:1.15; }
+  .wbtn .wph { flex:none; width:44px; height:44px; border-radius:50%; overflow:hidden; background:var(--line); } .wbtn .wimg { display:block; width:100%; height:100%; margin:0; border-radius:0; object-fit:cover; object-position:center top; }
+  .wbtn.on { border-color:var(--blue); background:var(--soft); box-shadow:0 0 0 3px rgba(59,120,208,.22); transform:scale(1.02); }
+  .scores.big { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:0; }
+  .scores.big button { min-height:54px; padding:0; border-radius:16px; font-size:1.35rem; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+  .scores.big button span { margin:0 1px; opacity:.55; font-weight:600; }
+  .scores.big button.active { background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 6px 16px rgba(59,120,208,.4); }
+  .waiting { margin:0; padding:14px; border:2px dashed var(--line); border-radius:16px; color:var(--muted); text-align:center; font-weight:600; }
+  /* opgeslagen: een korte regen van confetti */
+  .match.duel.saved::before { content:""; position:absolute; z-index:5; inset:0; pointer-events:none; animation:confetti 1s ease-out forwards;
+    background:radial-gradient(circle at 15% 30%, #f2c230 0 4px, transparent 5px), radial-gradient(circle at 30% 12%, #5b8def 0 3px, transparent 4px), radial-gradient(circle at 48% 24%, #e0527a 0 4px, transparent 5px), radial-gradient(circle at 66% 10%, #2f9461 0 3px, transparent 4px), radial-gradient(circle at 82% 28%, #f2c230 0 4px, transparent 5px), radial-gradient(circle at 92% 14%, #7048e8 0 3px, transparent 4px), radial-gradient(circle at 8% 14%, #2f9461 0 3px, transparent 4px), radial-gradient(circle at 56% 6%, #f2c230 0 3px, transparent 4px); }
+  @keyframes confetti { from { opacity:1; transform:translateY(-14px) scale(.8); } to { opacity:0; transform:translateY(90px) scale(1.15); } }
+  @media (prefers-reduced-motion:reduce) { .match.duel.saved::before { animation:none; opacity:0; } }
   .recapbtn { display:block; width:100%; margin:0 0 10px; padding:14px 16px; border:0; border-radius:16px; color:#fff; text-align:left; font-weight:800; font-size:1.1rem; line-height:1.2;
               background:radial-gradient(circle at 92% 20%, #e09a14 0 6px, transparent 7px), linear-gradient(135deg, #7048e8, #3b78d0 60%, #249a94); box-shadow:0 8px 22px rgba(80,90,230,.35); }
   .recapbtn small { margin-top:3px; color:#e6ecff; font-weight:500; font-size:.8rem; }
@@ -616,6 +661,7 @@ let me = "";   // ingelogde speler
 let day = "";  // gekozen speeldag (jjjj-mm-dd)
 let daySettled = false; // pas vast zodra er wedstrijden zijn of je zelf een dag kiest
 let openId = ""; // uitgeklapte wedstrijd
+const winSide = {}; // gekozen winnaar per wedstrijd in de duelkaart: true = eerste darter
 let bracketRound = ""; // gekozen ronde in het schema; leeg = de eerste ronde die nog niet klaar is
 let choosing = false; // keuzelijst voor de wereldkampioen staat open
 let nextChange = Infinity;
@@ -664,6 +710,10 @@ const R4_PLAY = [
 const QF_PLAY = [
   "Alan Soutar|Ryan Joyce;Gary Anderson|Ross Smith",
   "Luke Humphries|Andrew Gilding;Luke Littler|Rob Cross"
+];
+// Speelschema halve finales (za 2 jan, beide in dezelfde sessie)
+const SF_PLAY = [
+  "Ross Smith|Ryan Joyce;Luke Littler|Luke Humphries"
 ];
 
 // Land per darter; de vlaggen staan in de map flags/ (bron: flag-icons, MIT-licentie)
@@ -719,7 +769,8 @@ window.photoFail = img => {
   else setTimeout(() => { img.src = m[1] + "." + other + "?r=" + n; }, n * 1000 + Math.random() * 1000); // tijdelijke fout: opnieuw proberen, afwisselend png/jpg
 };
 const JPG_PHOTOS = new Set(["tom-bissell"]); // alle andere foto's zijn png: zo geen overbodige 404-aanvraag per foto
-const photoOf = name => { const slug = plain(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return `<img class="dphoto" src="darters/${slug}.${JPG_PHOTOS.has(slug) ? "jpg" : "png"}" alt="" width="22" height="22" onerror="photoFail(this)">`; };
+const photoUrl = name => { const slug = plain(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return `darters/${slug}.${JPG_PHOTOS.has(slug) ? "jpg" : "png"}`; };
+const photoOf = name => `<img class="dphoto" src="${photoUrl(name)}" alt="" width="22" height="22" onerror="photoFail(this)">`;
 const SEEDS = 32; // alleen de geplaatste spelers krijgen een nummer achter hun naam
 // Naam met vlag ervoor en plaatsingsnummer erachter; onbekende spelers krijgen geen vlag
 // Alleen je eigen gekozen wereldkampioen: naam in goud met een kroontje
@@ -1040,7 +1091,14 @@ const qfSchedule = () => {
     return { id: "qf-" + pairKey(p1, p2).replace(/[^a-z]+/g, "-"), round: "qf", p1, p2, time: slots[i].time };
   }));
 };
-const fullSchedule = () => [...r1Schedule(), ...r2Schedule(), ...r3Schedule(), ...r4Schedule(), ...qfSchedule()];
+const sfSchedule = () => {
+  const slots = SESSIONS.filter(s => s.round === "sf");
+  return SF_PLAY.flatMap((list, i) => list.split(";").filter(Boolean).map(pair => {
+    const [p1, p2] = pair.split("|");
+    return { id: "sf-" + pairKey(p1, p2).replace(/[^a-z]+/g, "-"), round: "sf", p1, p2, time: slots[i].time };
+  }));
+};
+const fullSchedule = () => [...r1Schedule(), ...r2Schedule(), ...r3Schedule(), ...r4Schedule(), ...qfSchedule(), ...sfSchedule()];
 let playOrder;
 const orderOf = m => (playOrder ||= new Map(fullSchedule().map((g, i) => [pairKey(g.p1, g.p2), i]))).get(pairKey(m.p1, m.p2)) ?? 99;
 // Nog niet (goed) verwerkt: de wedstrijd ontbreekt, of heeft nog geen sessie. Een tijd die later met de hand is aangepast, blijft staan
@@ -1122,10 +1180,11 @@ function duelRow([id, m]) {
     const picked = open && mine && (mine.s1 > mine.s2) === first;
     const cls = done ? ((m.s1 > m.s2) === first ? "won" : "lost") : open && mine ? (picked ? "pick" : "dim") : "";
     const flag = land ? `<img class="flag" src="flags/${land.code}.svg" alt="${land.label}" title="${land.label}" width="26" height="19" onerror="this.remove()">` : "";
-    const photo = photoOf(name).replace('class="dphoto"', 'class="dphoto duelimg"').replace('width="22" height="22"', 'width="96" height="96"');
-    return `<div class="dside ${cls}"><span class="dface" data-i="${esc(initials)}">${photo}${flag}${rank <= SEEDS ? `<i class="seed">${rank}</i>` : ""}${picked ? `<i class="tick" aria-label="jouw winnaar">✓</i>` : ""}</span>
-      <span class="dname">${rest.length ? `<small>${esc(firstName)}</small>` : ""}<b>${esc(surname)}${isPicked(name) ? CROWN : ""}</b></span>${choosers(first)}</div>`;
+    const tag = done ? ((m.s1 > m.s2) === first ? `<span class="dtag gold">Winnaar</span>` : "") : picked ? `<span class="dtag">\u2713 Jouw winnaar</span>` : "";
+    return `<div class="dside ${cls}" data-st="${cls}"><span class="dface">${flag}${rank <= SEEDS ? `<i class="seed">${rank}</i>` : ""}</span>
+      <span class="dname">${rest.length ? `<small>${esc(firstName)}</small>` : ""}<b>${esc(surname)}${isPicked(name) ? CROWN : ""}</b></span>${tag}</div>`;
   };
+  const stateOf = first => done ? ((m.s1 > m.s2) === first ? "won" : "lost") : open && mine ? ((mine.s1 > mine.s2) === first ? "pick" : "dim") : "";
   const mid = done ? `<b class="dscore">${m.s1}-${m.s2}</b><small>uitslag</small>` : mine ? `<b class="dscore mine">${mine.s1}-${mine.s2}</b><small>jouw tip</small>` : `<b class="dvs">VS</b>`;
   const state = done ? `<span class="dstate ${pts === POINTS.exact ? "pts-exact" : pts ? "pts-winner" : "pts-none"}">${pts ? "+" : ""}${pts} pt</span>`
     : open ? (mine ? `<span class="dstate filled">✓ Ingevuld · tik om te wijzigen</span>` : `<span class="dstate empty">Kies je uitslag ›</span>`)
@@ -1133,9 +1192,14 @@ function duelRow([id, m]) {
   let details = "";
   if (expanded && open) {
     const o = options(round.sets);
-    const group = (name, list) => `<div><small>${esc(sur(name) || name)} wint</small><div class="scores">` + list.map(([a, b]) =>
-      `<button type="button" data-match="${esc(id)}" data-s1="${a}" data-s2="${b}" class="${mine && mine.s1 === a && mine.s2 === b ? "active" : ""}">${a}-${b}</button>`).join("") + `</div></div>`;
-    details = `<div class="duelpick">${group(m.p1, o.left)}${group(m.p2, o.right)}</div>`;
+    const chosen = winSide[id] ?? (mine ? mine.s1 > mine.s2 : undefined);
+    const pickBtn = (name, first) => `<button type="button" data-winside="${esc(id)}" data-first="${first ? 1 : 0}" class="wbtn ${chosen === first ? "on" : ""}" aria-pressed="${chosen === first}">
+      <span class="wph">${photoOf(name).replace('class="dphoto"', 'class="dphoto wimg"').replace('width="22" height="22"', 'width="44" height="44"')}</span><span><small>${esc(name.split(" ")[0])}</small><b>${esc(sur(name) || name)}</b></span></button>`;
+    const list = chosen === undefined ? [] : chosen ? o.left : o.right;
+    details = `<div class="step1"><small class="stephead"><i>1</i>Wie wint?</small><div class="wpick">${pickBtn(m.p1, true)}${pickBtn(m.p2, false)}</div></div>
+      <div class="step2"><small class="stephead"><i>2</i>Met welke setstand?</small>${list.length
+        ? `<div class="scores big">${list.map(([a, b]) => `<button type="button" data-match="${esc(id)}" data-s1="${a}" data-s2="${b}" class="${mine && mine.s1 === a && mine.s2 === b ? "active" : ""}">${a}<span>-</span>${b}</button>`).join("")}</div>`
+        : `<p class="waiting">Kies eerst je winnaar</p>`}</div>`;
   } else if (expanded) {
     details = PLAYERS.map(name => {
       const p = predictionFor(id, name), n = score(m, p);
@@ -1145,7 +1209,9 @@ function duelRow([id, m]) {
   }
   return `<article class="match duel ${id === savedId ? "saved" : ""}${open && !mine ? " todo" : ""}">
     <button type="button" class="duelbtn" data-open="${esc(id)}" aria-expanded="${expanded}">
-      <span class="duelgrid">${side(m.p1, true)}<span class="dmid">${mid}</span>${side(m.p2, false)}</span>
+      <span class="hero" data-l="${stateOf(true)}" data-r="${stateOf(false)}"><span class="hbg l" style="background-image:url('${photoUrl(m.p1)}')"></span><span class="hbg r" style="background-image:url('${photoUrl(m.p2)}')"></span><span class="hshade"></span>
+        <span class="duelgrid">${side(m.p1, true)}<span class="dmid">${mid}</span>${side(m.p2, false)}</span></span>
+      ${!open && (choosers(true) || choosers(false)) ? `<span class="duelgrid dpicks"><span>${choosers(true)}</span><span></span><span>${choosers(false)}</span></span>` : ""}
       <span class="dfoot">${votes}${state}${sub ? `<small>${sub}</small>` : ""}</span>
     </button>
     ${details ? `<div class="details">${details}</div>` : ""}</article>`;
@@ -1913,6 +1979,7 @@ document.addEventListener("click", e => {
     render();
     document.querySelector(`[data-open="${openId || b.dataset.open}"]`)?.focus({ preventScroll: true });
   }
+  if (b.dataset.winside) { winSide[b.dataset.winside] = b.dataset.first === "1"; render(); }
   if (b.dataset.match) {
     const id = b.dataset.match, m = state.matches[id];
     if (!m || isClosed(m) || hasResult(m)) { alert("De deadline voor deze wedstrijd is verstreken."); return render(); }
